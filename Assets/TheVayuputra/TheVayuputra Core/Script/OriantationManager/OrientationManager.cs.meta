@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 57db314ccbfeb97418f85f13ad976595
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 364132
+  packageName: Block Puzzle - Jigsaw Journey | Game Template
+  packageVersion: 1.0.1
+  assetPath: Assets/TheVayuputra/TheVayuputra Core/Script/OriantationManager/OrientationManager.cs
+  uploadId: 917120

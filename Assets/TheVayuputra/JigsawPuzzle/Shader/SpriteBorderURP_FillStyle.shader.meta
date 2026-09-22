@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 93a9a5808dd774346b5f304ecda520c1
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 364132
+  packageName: Block Puzzle - Jigsaw Journey | Game Template
+  packageVersion: 1.0.1
+  assetPath: Assets/TheVayuputra/JigsawPuzzle/Shader/SpriteBorderURP_FillStyle.shader
+  uploadId: 917120

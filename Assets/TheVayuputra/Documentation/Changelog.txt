@@ -1,0 +1,6 @@
+Jigsaw Journey - Changelog
+Version 1.0.1
+- Fixed visual line issue occurring when merging two images
+
+Version 1.0.0
+- Initial release.

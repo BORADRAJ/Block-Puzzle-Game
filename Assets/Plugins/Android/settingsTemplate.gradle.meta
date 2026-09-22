@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: ff1bea5b3e64ad14d838bc2b70aa1849
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 364132
+  packageName: Block Puzzle - Jigsaw Journey | Game Template
+  packageVersion: 1.0.1
+  assetPath: Assets/Plugins/Android/settingsTemplate.gradle
+  uploadId: 917120

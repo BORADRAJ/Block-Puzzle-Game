@@ -1,0 +1,82 @@
+THIRD-PARTY NOTICES
+Product: Jigsaw Puzzle
+Publisher: TheVayuputra
+Last Updated: 2026-03-08
+
+This project includes the following third-party components and assets.
+
+[1] DOTween
+- Component Name: DOTween (Demigiant)
+- Component Type: Tweening runtime/editor plugin
+- Local Path(s):
+  - Assets/Plugins/Demigiant/DOTween/*
+  - Assets/Resources/DOTweenSettings.asset
+- Copyright: Demigiant / Daniele Giardini
+- Source URL: http://dotween.demigiant.com
+- License Name: DOTween License (Free Version Terms)
+- License URL: http://dotween.demigiant.com/license.php
+
+[2] Google Mobile Ads Unity Plugin
+- Component Name: Google Mobile Ads for Unity
+- Component Type: Ads SDK integration
+- Local Path(s):
+  - Assets/GoogleMobileAds/*
+  - Packages/manifest.json (com.google.ads.mobile)
+- Copyright: Google LLC and contributors
+- Source URL: https://github.com/googleads/googleads-mobile-unity
+- License Name: Apache License 2.0
+- License URL: https://www.apache.org/licenses/LICENSE-2.0
+
+[3] TextMesh Pro Package Assets
+- Component Name: TextMesh Pro package assets
+- Component Type: Fonts, shaders, resources
+- Local Path(s):
+  - Assets/TextMesh Pro/*
+- Copyright: Unity Technologies
+- Source URL: https://docs.unity3d.com/Packages/com.unity.textmeshpro@latest
+- License Name: Unity Package Terms / Unity Companion License (as applicable)
+- License URL: https://unity.com/legal/licenses/unity-companion-license
+
+[4] Liberation Sans Font
+- Component Name: LiberationSans.ttf
+- Component Type: Font
+- Local Path(s):
+  - Assets/TextMesh Pro/Fonts/LiberationSans.ttf
+  - Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt
+- Copyright: See bundled OFL notice
+- Source URL: Bundled with TextMesh Pro assets
+- License Name: SIL Open Font License 1.1
+- License URL: https://openfontlicense.org
+
+[5] EmojiOne Sprite Assets
+- Component Name: EmojiOne sprite assets
+- Component Type: Sprite sheet and metadata
+- Local Path(s):
+  - Assets/TextMesh Pro/Sprites/EmojiOne.png
+  - Assets/TextMesh Pro/Sprites/EmojiOne.json
+  - Assets/TextMesh Pro/Sprites/EmojiOne Attribution.txt
+- Copyright: See bundled attribution file
+- Source URL: See bundled attribution file
+- License Name: As specified in bundled attribution/license file
+- License URL: See bundled attribution/license file
+
+[6] Noto Sans Font
+- Component Name: NotoSans-Black.ttf
+- Component Type: Font
+- Local Path(s):
+  - Assets/TheVayuputra/TheVayuputra Core/Fonts/NotoSans-Black.ttf
+- Copyright: Google LLC and Noto contributors
+- Source URL: https://fonts.google.com/noto/specimen/Noto+Sans
+- License Name: SIL Open Font License 1.1
+- License URL: https://openfontlicense.org
+
+[7] Comic Relief Font
+- Component Name: ComicRelief-Regular.ttf
+- Component Type: Font
+- Local Path(s):
+  - Assets/TheVayuputra/JigsawPuzzle/Fonts/ComicRelief-Regular.ttf
+- Copyright: See font metadata / source page
+- Source URL: https://fonts.google.com/specimen/Comic+Relief
+- License Name: SIL Open Font License 1.1
+- License URL: https://openfontlicense.org
+
