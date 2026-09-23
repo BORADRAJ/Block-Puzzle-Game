@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/TheVayuputra/JigsawPuzzle/Scene/Main.unity
+    path: Assets/TheVayuputra/JigsawPuzzle/Scene/MainMenu.unity
     guid: b08d1e5fecf50d54a82b51a5fa9a214f
   - enabled: 1
     path: Assets/TheVayuputra/JigsawPuzzle/Scene/Gameplay.unity

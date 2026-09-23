@@ -60,6 +60,10 @@ namespace JigsawPuzzleGame
             loadingManager.Hide();
             yield return new WaitForSeconds(.1f);
             levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
+
+            LevelManager.Instance.LoadCurrentLevel();
+            homeScreenPopup.Close();
+            gameScreenPopup.Open();
         }
         [ContextMenu("Unlock Next Level")]
         void TextUnlockLevel()
@@ -77,7 +81,7 @@ namespace JigsawPuzzleGame
         }
         private void SetupUI()
         {
-            homeScreenPopup.Open();
+            homeScreenPopup.Open(); 
             gameScreenPopup.Close();
             gameCompletePopup.Close();
             SetHomeButtonVisible(false);
@@ -136,7 +140,7 @@ namespace JigsawPuzzleGame
                     { "CompletedLevel", $"{LevelManager.Instance.LastCompletedPlayLevel}" }
                 });
             gameScreenPopup.Close();
-            gameCompletePopup.Open();
+            //gameCompletePopup.Open();
             TryShowInterstitial(GameData.CurrentLevel - 1);
         }
         public void OnBackHomeScreen()
@@ -144,6 +148,7 @@ namespace JigsawPuzzleGame
             GameManager.Instance?.ReportEvent(
                 "EXIT_LEVEL_TO_HOME",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
+            ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
             levelManager.puzzleBoard.ClearBoard();
             homeScreenPopup.Open();
             gameScreenPopup.Close();
