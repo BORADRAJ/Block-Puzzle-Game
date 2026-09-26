@@ -21,40 +21,37 @@ public class ScenceHandler : MonoBehaviour
         }
     }
 
+    private bool isLoading;
+
     public void LoadScene(SceneName sceneName)
     {
-        //UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName.ToString());
+        if (isLoading)
+            return;
+
         StartCoroutine(LoadSceneAsync(sceneName));
     }
 
-    AsyncOperation asyncOperation;
-
     public IEnumerator LoadSceneAsync(SceneName sceneName)
     {
-        asyncOperation = SceneManager.LoadSceneAsync(LoadSceneIndex(sceneName));
-        asyncOperation.allowSceneActivation = false;
-        if (asyncOperation == null)
+        isLoading = true;
+        AsyncOperation operation = SceneManager.LoadSceneAsync(LoadSceneIndex(sceneName), LoadSceneMode.Single);
+        if (operation == null)
         {
             Debug.LogError("Unable to load scene " + sceneName.ToString());
-            yield return null;
-        }
-        while (asyncOperation.progress < 0.9f)
-        {
-            yield return null;
-        }
-        asyncOperation.allowSceneActivation = true;
-        while (!asyncOperation.isDone)
-        {
-            yield return null;
+            isLoading = false;
+            yield break;
         }
 
-            LoadAnimationEnd();
-        if (asyncOperation.isDone)
-        {
-            Debug.LogError("Scene " + sceneName.ToString() + " is already loaded.");
+        operation.allowSceneActivation = false;
+        while (operation.progress < 0.9f)
             yield return null;
-        }
 
+        operation.allowSceneActivation = true;
+        while (!operation.isDone)
+            yield return null;
+
+        LoadAnimationEnd();
+        isLoading = false;
     }
 
     public int LoadSceneIndex(SceneName sceneName)

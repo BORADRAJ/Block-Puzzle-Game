@@ -24,9 +24,17 @@ namespace JigsawPuzzleGame.AppUI
 
         private static void StartExistingPlayLevel()
         {
+            // Home (MainMenu) does not contain CanvasUIManager. That object lives in the Gameplay scene,
+            // and its Start() loads the level that GameData was just prepared for.
             if (CanvasUIManager.Instance == null)
             {
-                Debug.LogError("[GameplayLauncher] CanvasUIManager is missing. Cannot start PlayLevel().");
+                if (ScenceHandler.Instance != null)
+                {
+                    ScenceHandler.Instance.LoadScene(SceneName.GamePlay);
+                    return;
+                }
+
+                Debug.LogError("[GameplayLauncher] CanvasUIManager and ScenceHandler are missing. Cannot start PlayLevel().");
                 return;
             }
 
