@@ -182,6 +182,7 @@ namespace JigsawPuzzleGame
             GameManager.Instance?.ReportEvent(
                 "CLICK_CONTINUE_AFTER_WIN",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
+            ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
             homeScreenPopup.Open();
             gameCompletePopup.Close();
             SetHomeButtonVisible(false);
