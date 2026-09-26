@@ -54,16 +54,31 @@ namespace JigsawPuzzleGame
         }
         public IEnumerator Start()
         {
-            loadingManager.Show();
             SetupUI();
-            yield return new WaitForSeconds(1f);
-            loadingManager.Hide();
-            yield return new WaitForSeconds(.1f);
-            levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
 
+            bool homeIsOn = homeScreenPopup != null && homeScreenPopup.gameObject.activeInHierarchy;
+            if (!homeIsOn)
+            {
+                // Home and the loading cover are off, so a wait would leave the
+                // camera background on screen before the game UI appears.
+                gameScreenPopup.SetToOpen();
+                levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
+                LevelManager.Instance.LoadCurrentLevel();
+                yield break;
+            }
+
+            if (loadingManager != null && loadingManager.gameObject.activeInHierarchy)
+                loadingManager.Show(true);
+
+            yield return new WaitForSeconds(1f);
+
+            if (loadingManager != null && loadingManager.gameObject.activeInHierarchy)
+                loadingManager.Hide(true);
+
+            levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
             LevelManager.Instance.LoadCurrentLevel();
             homeScreenPopup.Close();
-            gameScreenPopup.Open();
+            gameScreenPopup.SetToOpen();
         }
         [ContextMenu("Unlock Next Level")]
         void TextUnlockLevel()
@@ -81,9 +96,15 @@ namespace JigsawPuzzleGame
         }
         private void SetupUI()
         {
-            homeScreenPopup.Open(); 
-            gameScreenPopup.Close();
-            gameCompletePopup.Close();
+            // Instant hide. Close() snaps alpha/scale to the open pose, then plays
+            // the close animation, so GameScreen and the win panel flash before play.
+            if (homeScreenPopup != null && homeScreenPopup.gameObject.activeInHierarchy)
+                homeScreenPopup.SetToOpen();
+            else
+                homeScreenPopup?.SetToClose();
+
+            gameScreenPopup.SetToClose();
+            gameCompletePopup.SetToClose();
             SetHomeButtonVisible(false);
             UpdateUI();
             levelManager.OnLevelInit.RemoveListener(OnLevelInit);
