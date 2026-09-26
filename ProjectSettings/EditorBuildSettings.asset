@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/TheVayuputra/JigsawPuzzle/Scene/Gameplay.unity
     guid: af473280e75c66a4f869f5d4a891d5c7
+  - enabled: 1
+    path: Assets/TheVayuputra/JigsawPuzzle/Scene/StartScene.unity
+    guid: f7a9c4af306385045af4a2d39f8c6d85
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
