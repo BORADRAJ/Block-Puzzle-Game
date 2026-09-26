@@ -140,7 +140,7 @@ namespace JigsawPuzzleGame
                     { "CompletedLevel", $"{LevelManager.Instance.LastCompletedPlayLevel}" }
                 });
             gameScreenPopup.Close();
-            //gameCompletePopup.Open();
+            gameCompletePopup.Open();
             TryShowInterstitial(GameData.CurrentLevel - 1);
         }
         public void OnBackHomeScreen()
