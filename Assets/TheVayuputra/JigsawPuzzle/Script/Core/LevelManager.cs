@@ -29,6 +29,7 @@ namespace JigsawPuzzleGame
 
         private void Awake()
         {
+            DontDestroyOnLoad(gameObject);  
             Instance = this;
             Application.targetFrameRate = 60;
             CalculateTotalLevels();

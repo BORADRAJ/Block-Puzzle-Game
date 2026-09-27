@@ -21,7 +21,6 @@ namespace JigsawPuzzleGame
         public TextMeshProUGUI playBtnText;
 
         [Header("GameScene Panel")]
-        public LevelManager levelManager;
         public TextMeshProUGUI levelText;
         public Button hintBtn;
         public TextMeshProUGUI hintCountLbl;
@@ -107,9 +106,9 @@ namespace JigsawPuzzleGame
             gameCompletePopup.SetToClose();
             SetHomeButtonVisible(false);
             UpdateUI();
-            levelManager.OnLevelInit.RemoveListener(OnLevelInit);
-            levelManager.OnLevelInit.AddListener(OnLevelInit);
-            levelManager.OnLevelCompleted.AddListener(OnLevelComplete);
+            LevelManager.Instance.OnLevelInit.RemoveListener(OnLevelInit);
+            LevelManager.Instance.OnLevelInit.AddListener(OnLevelInit);
+            LevelManager.Instance.OnLevelCompleted.AddListener(OnLevelComplete);
             musicToggle.isOn = GameData.MusicOn.Value;
             sfxToggle.isOn = GameData.SfxOn.Value;
             vibrationToggle.isOn = GameData.VibrationOn.Value;
@@ -170,7 +169,7 @@ namespace JigsawPuzzleGame
                 "EXIT_LEVEL_TO_HOME",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
             ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
-            levelManager.puzzleBoard.ClearBoard();
+            LevelManager.Instance.puzzleBoard.ClearBoard();
             homeScreenPopup.Open();
             gameScreenPopup.Close();
             SetHomeButtonVisible(false);
@@ -186,7 +185,7 @@ namespace JigsawPuzzleGame
             homeScreenPopup.Open();
             gameCompletePopup.Close();
             SetHomeButtonVisible(false);
-            levelManager.puzzleBoard.ClearBoard();
+            LevelManager.Instance.puzzleBoard.ClearBoard();
             levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel, 0.5f);
             AppUI.AppNavigator.Instance?.EnableShellAndOpenHome();
         }
@@ -236,7 +235,7 @@ namespace JigsawPuzzleGame
                     { "HintCount", $"{GameData.Hint.Value}"
                  } }
                );
-            if (levelManager.TryShowHint())
+            if (LevelManager.Instance.TryShowHint())
             {
                 Debug.Log("Hint Used!");
                 GameData.Hint.Value--;

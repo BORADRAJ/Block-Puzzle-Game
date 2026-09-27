@@ -26,8 +26,6 @@ namespace JigsawPuzzleGame.EditorTools
                     Debug.LogError("[AppCategoryFlowBuilder] SafeArea was not found.");
                     return;
                 }
-
-                BuildScreen(safe, "CategoryScreen", AppScreenId.Category, theme, currencyPrefab, BuildCategoryBody);
                 BuildScreen(safe, "LevelSelectScreen", AppScreenId.LevelSelect, theme, currencyPrefab, BuildLevelSelectBody);
                 RegisterScreens(root);
                 PrefabUtility.SaveAsPrefabAsset(root, ShellPrefabPath);
@@ -91,13 +89,6 @@ namespace JigsawPuzzleGame.EditorTools
             backRect.anchoredPosition = new Vector2(24f, 0f);
             Object.DestroyImmediate(back.GetComponent<LayoutElement>());
 
-            GameObject title = CreateText(header, "Title", id == AppScreenId.Category ? "Categories" : "Levels",
-                theme, theme.headingSize, TextAlignmentOptions.Center);
-            RectTransform titleRect = title.GetComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0.18f, 0.15f);
-            titleRect.anchorMax = new Vector2(0.62f, 0.85f);
-            titleRect.offsetMin = Vector2.zero;
-            titleRect.offsetMax = Vector2.zero;
 
             GameObject currency = PrefabUtility.InstantiatePrefab(currencyPrefab, header.transform) as GameObject;
             currency.name = "CurrencyBar";
@@ -160,18 +151,6 @@ namespace JigsawPuzzleGame.EditorTools
             ContentSizeFitter fitter = content.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            LevelSlotView template = CreateLevelSlotTemplate(content.gameObject, theme);
-            template.gameObject.SetActive(false);
-
-            LevelSelectScreenController controller = screen.GetComponent<LevelSelectScreenController>()
-                ?? screen.AddComponent<LevelSelectScreenController>();
-            SerializedObject so = new SerializedObject(controller);
-            so.FindProperty("backButton").objectReferenceValue = header.Find("BackButton").GetComponent<Button>();
-            so.FindProperty("titleLabel").objectReferenceValue = header.Find("Title").GetComponent<TextMeshProUGUI>();
-            so.FindProperty("progressLabel").objectReferenceValue = progress.GetComponent<TextMeshProUGUI>();
-            so.FindProperty("gridContent").objectReferenceValue = content;
-            so.FindProperty("slotTemplate").objectReferenceValue = template;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static CategoryCardView CreateCategoryCardTemplate(GameObject parent, UITheme theme)
@@ -233,52 +212,7 @@ namespace JigsawPuzzleGame.EditorTools
             return view;
         }
 
-        private static LevelSlotView CreateLevelSlotTemplate(GameObject parent, UITheme theme)
-        {
-            GameObject slot = CreatePanel(parent, "SlotTemplate", theme.cream);
-            AddOutline(slot, theme.darkBrown, 3f);
-            Button button = slot.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            slot.AddComponent<UiPressFeedback>();
-
-            GameObject highlight = CreatePanel(slot, "CurrentHighlight", new Color32(0xFF, 0xF0, 0x88, 80));
-            Stretch(highlight.GetComponent<RectTransform>(), 6f, 6f, 6f, 6f);
-            highlight.GetComponent<Image>().raycastTarget = false;
-
-            GameObject number = CreateText(slot, "Number", "1", theme, 40f, TextAlignmentOptions.Center);
-            number.GetComponent<TextMeshProUGUI>().color = theme.darkBrown;
-            Stretch(number.GetComponent<RectTransform>(), 8f, 8f, 8f, 8f);
-
-            GameObject completed = CreateText(slot, "CompletedMark", "✓", theme, 28f, TextAlignmentOptions.TopRight);
-            completed.GetComponent<TextMeshProUGUI>().color = Color.white;
-            RectTransform completedRect = completed.GetComponent<RectTransform>();
-            completedRect.anchorMin = new Vector2(0.55f, 0.55f);
-            completedRect.anchorMax = new Vector2(0.95f, 0.95f);
-            completedRect.offsetMin = Vector2.zero;
-            completedRect.offsetMax = Vector2.zero;
-
-            GameObject lockOverlay = CreatePanel(slot, "LockOverlay", new Color(0f, 0f, 0f, 0.4f));
-            Stretch(lockOverlay.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
-            GameObject lockIcon = CreateUi("LockIcon", lockOverlay);
-            Image lockImage = lockIcon.AddComponent<Image>();
-            lockImage.sprite = LoadSprite("Assets/TheVayuputra/JigsawPuzzle/GUI/Icon/lock.png");
-            lockImage.preserveAspect = true;
-            RectTransform lockRect = lockIcon.GetComponent<RectTransform>();
-            lockRect.anchorMin = new Vector2(0.5f, 0.5f);
-            lockRect.anchorMax = new Vector2(0.5f, 0.5f);
-            lockRect.sizeDelta = new Vector2(56f, 56f);
-
-            LevelSlotView view = slot.AddComponent<LevelSlotView>();
-            SerializedObject so = new SerializedObject(view);
-            so.FindProperty("numberLabel").objectReferenceValue = number.GetComponent<TextMeshProUGUI>();
-            so.FindProperty("lockOverlay").objectReferenceValue = lockOverlay;
-            so.FindProperty("currentHighlight").objectReferenceValue = highlight;
-            so.FindProperty("completedMark").objectReferenceValue = completed;
-            so.FindProperty("selectButton").objectReferenceValue = button;
-            so.FindProperty("background").objectReferenceValue = slot.GetComponent<Image>();
-            so.ApplyModifiedPropertiesWithoutUndo();
-            return view;
-        }
+      
 
         private static GameObject CreateScroll(GameObject parent, string name, float left, float bottom, float right, float top)
         {

@@ -8,7 +8,6 @@ namespace JigsawPuzzleGame.AppUI
         Rank,
         Team,
         Events,
-        Category,
         LevelSelect,
         Gameplay,
         Settings,

@@ -44,9 +44,9 @@ namespace JigsawPuzzleGame
                     { "CollectionNo", $"{collectionNo}" },
                     { "CurrentLevel", $"{GameData.CurrentLevel}" }
                 });
-            CanvasUIManager.Instance.collectionPopup.Close();
-            CanvasUIManager.Instance.PlayLevel();
-        }
+            CollectionPanelManager.Instance.CloseCollectionPopup();
+            ScenceHandler.Instance.LoadScene(SceneName.GamePlay);
+        }   
         public CollectionState s;
         public void SetState(CollectionState state)
         {

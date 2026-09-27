@@ -6,8 +6,7 @@ namespace JigsawPuzzleGame.AppUI
 {
     public class HomeScreenController : MonoBehaviour
     {
-        [SerializeField] private Button jigsawSlideButton;
-        [SerializeField] private Button selectCategoryButton;
+        
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button offersButton;
         [SerializeField] private Button noAdsButton;
@@ -21,8 +20,6 @@ namespace JigsawPuzzleGame.AppUI
 
         private void Awake()
         {
-            Bind(jigsawSlideButton, OnJigsawSlide);
-            Bind(selectCategoryButton, OnSelectCategory);
             Bind(settingsButton, () => OpenPopup(AppPopupId.Settings));
             Bind(offersButton, () => OpenPopup(AppPopupId.Offers));
             Bind(noAdsButton, () => OpenPopup(AppPopupId.NoAds));
@@ -63,16 +60,7 @@ namespace JigsawPuzzleGame.AppUI
             }
         }
 
-        private void OnJigsawSlide()
-        {
-            GameplayLauncher.PlayFrontierLevel();
-        }
-
-        private void OnSelectCategory()
-        {
-            AppNavigator.Instance?.GoTo(AppScreenId.Category);
-        }
-
+        
         private static void OpenPopup(AppPopupId id)
         {
             if (AppNavigator.Instance != null && AppNavigator.Instance.PopupHost != null)
