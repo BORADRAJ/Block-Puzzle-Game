@@ -98,7 +98,6 @@ namespace JigsawPuzzleGame
             if (CanvasUIManager.Instance != null)
             {
                 CanvasUIManager.Instance.UpdateUI();
-                CanvasUIManager.Instance.levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
             }
 
             menu.CloseMenu();

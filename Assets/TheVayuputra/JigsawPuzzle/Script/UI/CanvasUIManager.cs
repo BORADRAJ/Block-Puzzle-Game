@@ -16,7 +16,6 @@ namespace JigsawPuzzleGame
         public VayuPopup gameScreenPopup;
         public VayuPopup gameCompletePopup;
         public VayuPopup collectionPopup;
-        public LevelBoardUI levelBoardUI;
         public CollectionBoardUI collectionBoardUI;
         public TextMeshProUGUI playBtnText;
 
@@ -61,7 +60,6 @@ namespace JigsawPuzzleGame
                 // Home and the loading cover are off, so a wait would leave the
                 // camera background on screen before the game UI appears.
                 gameScreenPopup.SetToOpen();
-                levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
                 LevelManager.Instance.LoadCurrentLevel();
                 yield break;
             }
@@ -74,7 +72,6 @@ namespace JigsawPuzzleGame
             if (loadingManager != null && loadingManager.gameObject.activeInHierarchy)
                 loadingManager.Hide(true);
 
-            levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
             LevelManager.Instance.LoadCurrentLevel();
             homeScreenPopup.Close();
             gameScreenPopup.SetToOpen();
@@ -84,14 +81,12 @@ namespace JigsawPuzzleGame
         {
             GameData.CurrentLevel++;
             UpdateUI();
-            levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
         }
         [ContextMenu("Lock Next Level")]
         void TextLockLevel()
         {
             GameData.CurrentLevel--;
             UpdateUI();
-            levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel);
         }
         private void SetupUI()
         {
@@ -186,7 +181,6 @@ namespace JigsawPuzzleGame
             gameCompletePopup.Close();
             SetHomeButtonVisible(false);
             LevelManager.Instance.puzzleBoard.ClearBoard();
-            levelBoardUI.UpdateLevelBoard(GameData.CurrentLevel, 0.5f);
             AppUI.AppNavigator.Instance?.EnableShellAndOpenHome();
         }
         private void UpdateHintUI(int hintCount)

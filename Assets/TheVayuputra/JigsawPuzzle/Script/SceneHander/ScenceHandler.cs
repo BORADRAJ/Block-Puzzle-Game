@@ -7,6 +7,7 @@ public class ScenceHandler : MonoBehaviour
     public static ScenceHandler Instance;
     [SerializeField] private GameObject LoadingObject;
 
+    public const float SceneLoadDelay = 0.1f;
 
     private void Awake()
     {
@@ -33,6 +34,7 @@ public class ScenceHandler : MonoBehaviour
 
     public IEnumerator LoadSceneAsync(SceneName sceneName)
     {
+        float startTime = Time.realtimeSinceStartup;
         isLoading = true;
         AsyncOperation operation = SceneManager.LoadSceneAsync(LoadSceneIndex(sceneName), LoadSceneMode.Single);
         if (operation == null)
@@ -40,6 +42,11 @@ public class ScenceHandler : MonoBehaviour
             Debug.LogError("Unable to load scene " + sceneName.ToString());
             isLoading = false;
             yield break;
+        }
+        float StartTime = SceneLoadDelay - (Time.realtimeSinceStartup - startTime);
+        if (startTime > 0)
+        {
+            yield return new WaitForSecondsRealtime(startTime);
         }
 
         operation.allowSceneActivation = false;

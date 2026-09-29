@@ -25,10 +25,15 @@ namespace JigsawPuzzleGame
         private int currentLevel = -1;
         private Vector2 cellSize;
 
-        public void UpdateLevelBoard(int level, float delay = 0f)
+        private void Start()
+        {
+            UpdateLevelBoard(GameData.CurrentLevel);    
+        }
+
+        public void UpdateLevelBoard(int level, float delay = 0f)   
         {
             StopAllCoroutines();
-            //StartCoroutine(UpdateLevelBoardRoutine(level, delay));
+            StartCoroutine(UpdateLevelBoardRoutine(level, delay));
         }
         IEnumerator UpdateLevelBoardRoutine(int level, float delay)
         {
