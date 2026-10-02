@@ -12,11 +12,6 @@ namespace JigsawPuzzleGame
         [SerializeField] private RectTransform pieceParent;
         [SerializeField] private LevelPieceUI piecePrefab;
 
-        [Header("Animation")]
-        [SerializeField] private float startOffsetY = 2000f;
-        [SerializeField] private float pieceAnimDuration = 0.3f;
-        [SerializeField] private float pieceAnimDelay = 0.05f;
-
         private readonly List<LevelPieceUI> pieceSlots = new List<LevelPieceUI>();
 
         private LevelCollection activeCollection;
@@ -124,8 +119,6 @@ namespace JigsawPuzzleGame
             CalculateCellSize();
 
             RecreateSlots(maxPieces, texture, uvRects, collectionStartLevel);
-
-            ShowStartAnimation();
         }
 
         void CalculateCellSize()
@@ -159,42 +152,6 @@ namespace JigsawPuzzleGame
             float y = startY - row * cellSize.y;
 
             return new Vector2(x, y);
-        }
-
-        void ShowStartAnimation()
-        {
-            Sequence seq = DOTween.Sequence();
-
-            for (int i = 0; i < pieceSlots.Count; i++)
-            {
-                LevelPieceUI piece = pieceSlots[i];
-                RectTransform rect = piece.GetComponent<RectTransform>();
-
-                Vector2 target = piece.TargetPosition;
-
-                seq.Join(
-                    rect.DOAnchorPos(target, pieceAnimDuration)
-                        .SetDelay(pieceAnimDelay)
-                        .SetEase(Ease.OutBack)
-                );
-            }
-
-            for (int i = 0; i < pieceSlots.Count; i++)
-            {
-                int levelNo = activeCollectionStartLevel + i;
-
-                if (levelNo < currentLevel)
-                {
-                    LevelPieceUI piece = pieceSlots[i];
-
-                    seq.AppendCallback(() =>
-                    {
-                        piece.SetRevealed(true, true);
-                    });
-
-                    seq.AppendInterval(0.08f);
-                }
-            }
         }
 
         void UpdateRevealState(int currentLevel)
@@ -266,18 +223,22 @@ namespace JigsawPuzzleGame
                 int levelNo = collectionStartLevel + i;
 
                 bool revealed = levelNo < GameData.CurrentLevel;
+                int justCompletedLevel = LevelManager.Instance != null
+                    ? LevelManager.Instance.LastCompletedPlayLevel
+                    : 0;
+                bool flipJustWonPiece = revealed
+                    && levelNo == justCompletedLevel
+                    && levelNo == GameData.CurrentLevel - 1;
 
                 slot.Setup(levelNo, texture, uv);
+                slot.SetRevealed(revealed && !flipJustWonPiece, false);
+                if (flipJustWonPiece)
+                    slot.SetRevealed(true, true);
 
                 RectTransform rect = slot.GetComponent<RectTransform>();
 
-                Vector2 target = GetGridPosition(i);
-
-                slot.TargetPosition = target;
-
                 rect.sizeDelta = cellSize;
-
-                rect.anchoredPosition = new Vector2(target.x, startOffsetY);
+                rect.anchoredPosition = GetGridPosition(i);
 
                 pieceSlots.Add(slot);
             }
