@@ -42,7 +42,8 @@ public class TabManager : MonoBehaviour
         }
         else
         {
-            TabPanel.Close();
+            TabPanel.SetToClose();
+            VayuPopupManager.intance.RemoveToOpenPopup(TabPanel);
         }
 
         AllPanel[panelIndex].enabled = true;

@@ -43,11 +43,11 @@ public class ScenceHandler : MonoBehaviour
             isLoading = false;
             yield break;
         }
-        float StartTime = SceneLoadDelay - (Time.realtimeSinceStartup - startTime);
-        if (startTime > 0)
-        {
-            yield return new WaitForSecondsRealtime(startTime);
-        }
+        //float StartTime = SceneLoadDelay - (Time.realtimeSinceStartup - startTime);
+        //if (startTime > 0)
+        //{
+        //    yield return new WaitForSecondsRealtime(startTime);
+        //}
 
         operation.allowSceneActivation = false;
         while (operation.progress < 0.9f)
@@ -55,7 +55,7 @@ public class ScenceHandler : MonoBehaviour
 
         operation.allowSceneActivation = true;
         while (!operation.isDone)
-            yield return null;
+            yield return new WaitForSeconds(0.1f);
 
         LoadAnimationEnd();
         isLoading = false;
