@@ -14,7 +14,7 @@ public class StartSceneHandler : MonoBehaviour
     }
     public void ProgressFill(float amount)
     {
-        startSceneUI.fillAmount = Mathf.Clamp01(amount);
+        startSceneUI.fillAmount = amount;
         LoadingText.text = "Loading... " + Mathf.RoundToInt(startSceneUI.fillAmount * 100f) + "%";
     }
 

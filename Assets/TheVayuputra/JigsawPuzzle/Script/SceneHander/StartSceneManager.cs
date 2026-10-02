@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 public class StartSceneManager : MonoBehaviour
 {
     public StartSceneHandler startSceneHandler;
-
+    private float progress=2f;
     private bool isLoading;
     private void Awake()
     {
@@ -19,6 +19,7 @@ public class StartSceneManager : MonoBehaviour
 
     public IEnumerator LoadSceneAsync()
     {
+        float startTime = progress;
         SceneName sceneName = GameData.CurrentLevel > 1
             ? SceneName.MainMenu
             : SceneName.GamePlay;
@@ -36,7 +37,12 @@ public class StartSceneManager : MonoBehaviour
         operation.allowSceneActivation = false;
         while (operation.progress < 0.9f)
         {
-            startSceneHandler?.ProgressFill(Mathf.Clamp01(operation.progress / 0.9f));
+            yield return null;
+        } while (startTime- Time.deltaTime > 0)
+        {
+            startTime -= Time.deltaTime;
+            var Dtara = 1 -(startTime / progress);
+            startSceneHandler?.ProgressFill(Dtara);
             yield return null;
         }
 

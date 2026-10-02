@@ -9,7 +9,7 @@ public class GameExit : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (!ExitPoUp.gameObject.activeSelf)
+            if (!ExitPoUp.isOpen)
             {
                 OpenPanel();
             }
