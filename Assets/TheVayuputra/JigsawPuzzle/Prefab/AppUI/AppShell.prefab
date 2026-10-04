@@ -109,8 +109,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: 293.75}
-  m_SizeDelta: {x: 0, y: -619.5}
+  m_AnchoredPosition: {x: -18, y: 310}
+  m_SizeDelta: {x: 769, y: -794}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &5923335074887091605
 MonoBehaviour:
@@ -119,7 +119,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142681885619834395}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 86710e43de46f6f4bac7c8e50813a599, type: 3}
   m_Name: 
@@ -16451,6 +16451,7 @@ MonoBehaviour:
   - {fileID: 3310393951965576299}
   - {fileID: 5955450902194040915}
   startPosition: []
+  CurreIndex: 0
   SelectedPanelIndex: 0
 --- !u!1 &7691421914351084995
 GameObject:
@@ -19069,9 +19070,6 @@ MonoBehaviour:
   pieceParent: {fileID: 1259192189731004574}
   piecePrefab: {fileID: 4485038931472453189, guid: 4dea49d88d6d6114eb950921745fe050,
     type: 3}
-  startOffsetY: 2000
-  pieceAnimDuration: 0.4
-  pieceAnimDelay: 0.05
 --- !u!1 &9069392533574303845
 GameObject:
   m_ObjectHideFlags: 0
