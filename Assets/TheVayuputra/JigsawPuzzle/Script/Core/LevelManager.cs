@@ -197,7 +197,6 @@ namespace JigsawPuzzleGame
 
             if (!imageReady)
             {
-                CanvasUIManager.Instance.loadingManager.ShowSmall();
                 yield return new WaitForSeconds(.5f); // for loading animation
 
                 bool done = false;
@@ -217,7 +216,6 @@ namespace JigsawPuzzleGame
                 while (!done)
                     yield return null;
 
-                CanvasUIManager.Instance.loadingManager.HideSmall();
 
                 if (!string.IsNullOrEmpty(error))
                 {
@@ -231,7 +229,7 @@ namespace JigsawPuzzleGame
                     );
 
                     CanvasUIManager.Instance.ShowToast(error);
-                    CanvasUIManager.Instance.OnBackHomeScreen();
+                    CanvasUIManager.Instance.OnQuitLevel();
 
                     yield break;
                 }

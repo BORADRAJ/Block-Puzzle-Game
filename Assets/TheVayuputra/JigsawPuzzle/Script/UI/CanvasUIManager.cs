@@ -11,11 +11,10 @@ namespace JigsawPuzzleGame
     public class CanvasUIManager : MonoBehaviour
     {
         public static CanvasUIManager Instance { get; private set; }
-        public LoadingManager loadingManager;
-        public VayuPopup homeScreenPopup;
         public VayuPopup gameScreenPopup;
         public VayuPopup gameCompletePopup;
         public VayuPopup collectionPopup;
+        public VayuPopup LevelQuitPopup;
         public CollectionBoardUI collectionBoardUI;
         public TextMeshProUGUI playBtnText;
 
@@ -50,30 +49,10 @@ namespace JigsawPuzzleGame
             }
             Instance = this;
         }
-        public IEnumerator Start()
+        public void Start()
         {
             SetupUI();
-
-            bool homeIsOn = homeScreenPopup != null && homeScreenPopup.gameObject.activeInHierarchy;
-            if (!homeIsOn)
-            {
-                // Home and the loading cover are off, so a wait would leave the
-                // camera background on screen before the game UI appears.
-                gameScreenPopup.SetToOpen();
-                LevelManager.Instance.LoadCurrentLevel();
-                yield break;
-            }
-
-            if (loadingManager != null && loadingManager.gameObject.activeInHierarchy)
-                loadingManager.Show(true);
-
-            yield return new WaitForSeconds(1f);
-
-            if (loadingManager != null && loadingManager.gameObject.activeInHierarchy)
-                loadingManager.Hide(true);
-
             LevelManager.Instance.LoadCurrentLevel();
-            homeScreenPopup.Close();
             gameScreenPopup.SetToOpen();
         }
         [ContextMenu("Unlock Next Level")]
@@ -92,13 +71,10 @@ namespace JigsawPuzzleGame
         {
             // Instant hide. Close() snaps alpha/scale to the open pose, then plays
             // the close animation, so GameScreen and the win panel flash before play.
-            if (homeScreenPopup != null && homeScreenPopup.gameObject.activeInHierarchy)
-                homeScreenPopup.SetToOpen();
-            else
-                homeScreenPopup?.SetToClose();
 
             gameScreenPopup.SetToClose();
             gameCompletePopup.SetToClose();
+            LevelQuitPopup.SetToClose();
             SetHomeButtonVisible(false);
             UpdateUI();
             LevelManager.Instance.OnLevelInit.RemoveListener(OnLevelInit);
@@ -122,7 +98,6 @@ namespace JigsawPuzzleGame
                     { "SavedCurrentLevel", $"{GameData.CurrentLevel}" }
                 });
             LevelManager.Instance.LoadCurrentLevel();
-            homeScreenPopup.Close();
             gameScreenPopup.Open();
 
         }
@@ -158,17 +133,30 @@ namespace JigsawPuzzleGame
             gameCompletePopup.Open();
             TryShowInterstitial(GameData.CurrentLevel - 1);
         }
+        public void OnQuitLevel()
+        {
+            GameManager.Instance?.ReportEvent(
+                "CLICK_QUIT_LEVEL",
+                new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
+            ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
+            LevelManager.Instance.puzzleBoard.ClearBoard();
+            gameScreenPopup.Close();
+            SetHomeButtonVisible(false);
+            AppUI.AppNavigator.Instance?.EnableShellAndOpenHome();
+        }
+        public void CloseLevelQuit()
+        {
+            LevelQuitPopup.Close();
+        }
+
         public void OnBackHomeScreen()
         {
             GameManager.Instance?.ReportEvent(
                 "EXIT_LEVEL_TO_HOME",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
-            ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
-            LevelManager.Instance.puzzleBoard.ClearBoard();
-            homeScreenPopup.Open();
-            gameScreenPopup.Close();
-            SetHomeButtonVisible(false);
-            AppUI.AppNavigator.Instance?.EnableShellAndOpenHome();
+           
+
+            LevelQuitPopup.Open();
         }
 
         public void OnContinue()
@@ -177,7 +165,6 @@ namespace JigsawPuzzleGame
                 "CLICK_CONTINUE_AFTER_WIN",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
             ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
-            homeScreenPopup.Open();
             gameCompletePopup.Close();
             SetHomeButtonVisible(false);
             LevelManager.Instance.puzzleBoard.ClearBoard();
