@@ -1,0 +1,980 @@
+{
+ "elements": [
+  {
+   "id": "panel",
+   "kind": "image",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sprite": "Shop/panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "header",
+   "kind": "image",
+   "rect": [
+    0.01,
+    0.9,
+    0.99,
+    1.0
+   ],
+   "sprite": "Shop/header.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "close",
+   "kind": "image",
+   "rect": [
+    0.86,
+    0.92,
+    1.0,
+    1.04
+   ],
+   "sprite": "Shared/btn_close.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "coin_pill",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.935,
+    0.25,
+    0.98
+   ],
+   "sprite": "Shop/coin_pill.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "balance",
+   "kind": "text",
+   "rect": [
+    0.1,
+    0.942,
+    0.2,
+    0.973
+   ],
+   "sprite": "",
+   "text": "320",
+   "size": 0.041,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "rect": [
+    0.32,
+    0.925,
+    0.69,
+    0.99
+   ],
+   "sprite": "",
+   "text": "Shop",
+   "size": 0.088,
+   "face": "#FFFFFF",
+   "outline": "#07195F",
+   "align": "center"
+  },
+  {
+   "id": "pack_card_1",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.75,
+    0.97,
+    0.88
+   ],
+   "sprite": "Shop/pack_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_card_2",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.61,
+    0.97,
+    0.74
+   ],
+   "sprite": "Shop/pack_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_card_3",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.47,
+    0.97,
+    0.6
+   ],
+   "sprite": "Shop/pack_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_card_4",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.33,
+    0.97,
+    0.46
+   ],
+   "sprite": "Shop/pack_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_card_5",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.19,
+    0.97,
+    0.32
+   ],
+   "sprite": "Shop/pack_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_card_6",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.02,
+    0.97,
+    0.18
+   ],
+   "sprite": "Shop/pack_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_small_bag",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.765,
+    0.29,
+    0.865
+   ],
+   "sprite": "Shop/pack_small_bag.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_coin_bucket",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.625,
+    0.29,
+    0.725
+   ],
+   "sprite": "Shop/pack_coin_bucket.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_green_bag",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.485,
+    0.29,
+    0.585
+   ],
+   "sprite": "Shop/pack_green_bag.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_chest",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.345,
+    0.29,
+    0.445
+   ],
+   "sprite": "Shop/pack_chest.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_mega_chest",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.205,
+    0.29,
+    0.305
+   ],
+   "sprite": "Shop/pack_mega_chest.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ultra_chest",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.045,
+    0.29,
+    0.165
+   ],
+   "sprite": "Shop/pack_ultra_chest.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ribbon_1",
+   "kind": "image",
+   "rect": [
+    0.32,
+    0.84,
+    0.68,
+    0.875
+   ],
+   "sprite": "Shop/pack_ribbon.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ribbon_2",
+   "kind": "image",
+   "rect": [
+    0.32,
+    0.7,
+    0.68,
+    0.735
+   ],
+   "sprite": "Shop/pack_ribbon.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ribbon_3",
+   "kind": "image",
+   "rect": [
+    0.32,
+    0.56,
+    0.68,
+    0.595
+   ],
+   "sprite": "Shop/pack_ribbon.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ribbon_4",
+   "kind": "image",
+   "rect": [
+    0.32,
+    0.42,
+    0.68,
+    0.455
+   ],
+   "sprite": "Shop/pack_ribbon.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ribbon_5",
+   "kind": "image",
+   "rect": [
+    0.32,
+    0.28,
+    0.68,
+    0.315
+   ],
+   "sprite": "Shop/pack_ribbon.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "pack_ribbon_6",
+   "kind": "image",
+   "rect": [
+    0.32,
+    0.145,
+    0.68,
+    0.18
+   ],
+   "sprite": "Shop/pack_ribbon.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price_btn_1",
+   "kind": "image",
+   "rect": [
+    0.72,
+    0.79,
+    0.96,
+    0.84
+   ],
+   "sprite": "Shop/btn_price.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price_btn_2",
+   "kind": "image",
+   "rect": [
+    0.72,
+    0.65,
+    0.96,
+    0.7
+   ],
+   "sprite": "Shop/btn_price.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price_btn_3",
+   "kind": "image",
+   "rect": [
+    0.72,
+    0.51,
+    0.96,
+    0.56
+   ],
+   "sprite": "Shop/btn_price.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price_btn_4",
+   "kind": "image",
+   "rect": [
+    0.72,
+    0.37,
+    0.96,
+    0.42
+   ],
+   "sprite": "Shop/btn_price.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price_btn_5",
+   "kind": "image",
+   "rect": [
+    0.72,
+    0.23,
+    0.96,
+    0.28
+   ],
+   "sprite": "Shop/btn_price.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price_btn_6",
+   "kind": "image",
+   "rect": [
+    0.72,
+    0.075,
+    0.96,
+    0.13
+   ],
+   "sprite": "Shop/btn_price.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "star_coin",
+   "kind": "image",
+   "rect": [
+    0.37,
+    0.805,
+    0.42,
+    0.833
+   ],
+   "sprite": "Shop/icon_star_coin.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "hammer",
+   "kind": "image",
+   "rect": [
+    0.35,
+    0.765,
+    0.42,
+    0.81
+   ],
+   "sprite": "Shop/bst_hammer.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rocket",
+   "kind": "image",
+   "rect": [
+    0.5,
+    0.765,
+    0.57,
+    0.81
+   ],
+   "sprite": "Shop/bst_rocket.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rainbow_ball",
+   "kind": "image",
+   "rect": [
+    0.35,
+    0.625,
+    0.42,
+    0.67
+   ],
+   "sprite": "Shop/bst_rainbow_ball.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "bomb",
+   "kind": "image",
+   "rect": [
+    0.5,
+    0.625,
+    0.57,
+    0.67
+   ],
+   "sprite": "Shop/bst_bomb.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "hammer_2",
+   "kind": "image",
+   "rect": [
+    0.35,
+    0.485,
+    0.42,
+    0.53
+   ],
+   "sprite": "Shop/bst_hammer.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rainbow_rocket",
+   "kind": "image",
+   "rect": [
+    0.5,
+    0.485,
+    0.57,
+    0.53
+   ],
+   "sprite": "Shop/bst_rainbow_rocket.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "bomb_2",
+   "kind": "image",
+   "rect": [
+    0.35,
+    0.345,
+    0.42,
+    0.39
+   ],
+   "sprite": "Shop/bst_bomb.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rainbow_ball_2",
+   "kind": "image",
+   "rect": [
+    0.5,
+    0.345,
+    0.57,
+    0.39
+   ],
+   "sprite": "Shop/bst_rainbow_ball.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rocket_2",
+   "kind": "image",
+   "rect": [
+    0.35,
+    0.205,
+    0.42,
+    0.25
+   ],
+   "sprite": "Shop/bst_rocket.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "disco_ball",
+   "kind": "image",
+   "rect": [
+    0.5,
+    0.205,
+    0.57,
+    0.25
+   ],
+   "sprite": "Shop/bst_disco_ball.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rainbow_ball_3",
+   "kind": "image",
+   "rect": [
+    0.35,
+    0.065,
+    0.42,
+    0.11
+   ],
+   "sprite": "Shop/bst_rainbow_ball.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "bomb_3",
+   "kind": "image",
+   "rect": [
+    0.5,
+    0.065,
+    0.57,
+    0.11
+   ],
+   "sprite": "Shop/bst_bomb.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "name_1",
+   "kind": "text",
+   "rect": [
+    0.36,
+    0.845,
+    0.65,
+    0.87
+   ],
+   "sprite": "",
+   "text": "Small Pack",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#72151A",
+   "align": "center"
+  },
+  {
+   "id": "name_2",
+   "kind": "text",
+   "rect": [
+    0.36,
+    0.705,
+    0.65,
+    0.73
+   ],
+   "sprite": "",
+   "text": "Coin Pack",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#72151A",
+   "align": "center"
+  },
+  {
+   "id": "name_3",
+   "kind": "text",
+   "rect": [
+    0.36,
+    0.565,
+    0.65,
+    0.59
+   ],
+   "sprite": "",
+   "text": "Coin Bag",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#72151A",
+   "align": "center"
+  },
+  {
+   "id": "name_4",
+   "kind": "text",
+   "rect": [
+    0.36,
+    0.425,
+    0.65,
+    0.45
+   ],
+   "sprite": "",
+   "text": "Chest Pack",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#72151A",
+   "align": "center"
+  },
+  {
+   "id": "name_5",
+   "kind": "text",
+   "rect": [
+    0.36,
+    0.285,
+    0.65,
+    0.31
+   ],
+   "sprite": "",
+   "text": "Mega Pack",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#72151A",
+   "align": "center"
+  },
+  {
+   "id": "name_6",
+   "kind": "text",
+   "rect": [
+    0.36,
+    0.15,
+    0.65,
+    0.175
+   ],
+   "sprite": "",
+   "text": "Ultra Pack",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#72151A",
+   "align": "center"
+  },
+  {
+   "id": "coins_1",
+   "kind": "text",
+   "rect": [
+    0.42,
+    0.815,
+    0.69,
+    0.839
+   ],
+   "sprite": "",
+   "text": "500 Coins",
+   "size": 0.033,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "coins_2",
+   "kind": "text",
+   "rect": [
+    0.42,
+    0.675,
+    0.69,
+    0.699
+   ],
+   "sprite": "",
+   "text": "1,200 Coins",
+   "size": 0.033,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "coins_3",
+   "kind": "text",
+   "rect": [
+    0.42,
+    0.535,
+    0.69,
+    0.559
+   ],
+   "sprite": "",
+   "text": "2,500 Coins",
+   "size": 0.033,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "coins_4",
+   "kind": "text",
+   "rect": [
+    0.42,
+    0.395,
+    0.69,
+    0.419
+   ],
+   "sprite": "",
+   "text": "6,000 Coins",
+   "size": 0.033,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "coins_5",
+   "kind": "text",
+   "rect": [
+    0.42,
+    0.255,
+    0.69,
+    0.279
+   ],
+   "sprite": "",
+   "text": "15,000 Coins",
+   "size": 0.033,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "coins_6",
+   "kind": "text",
+   "rect": [
+    0.42,
+    0.115,
+    0.69,
+    0.139
+   ],
+   "sprite": "",
+   "text": "30,000 Coins",
+   "size": 0.033,
+   "face": "#3B170C",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "price_1",
+   "kind": "text",
+   "rect": [
+    0.73,
+    0.795,
+    0.95,
+    0.834
+   ],
+   "sprite": "",
+   "text": "₹49.00",
+   "size": 0.042,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  },
+  {
+   "id": "price_2",
+   "kind": "text",
+   "rect": [
+    0.73,
+    0.655,
+    0.95,
+    0.694
+   ],
+   "sprite": "",
+   "text": "₹95.00",
+   "size": 0.042,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  },
+  {
+   "id": "price_3",
+   "kind": "text",
+   "rect": [
+    0.73,
+    0.515,
+    0.95,
+    0.554
+   ],
+   "sprite": "",
+   "text": "₹190.00",
+   "size": 0.042,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  },
+  {
+   "id": "price_4",
+   "kind": "text",
+   "rect": [
+    0.73,
+    0.375,
+    0.95,
+    0.414
+   ],
+   "sprite": "",
+   "text": "₹370.00",
+   "size": 0.042,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  },
+  {
+   "id": "price_5",
+   "kind": "text",
+   "rect": [
+    0.73,
+    0.235,
+    0.95,
+    0.274
+   ],
+   "sprite": "",
+   "text": "₹750.00",
+   "size": 0.042,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  },
+  {
+   "id": "price_6",
+   "kind": "text",
+   "rect": [
+    0.72,
+    0.08,
+    0.96,
+    0.124
+   ],
+   "sprite": "",
+   "text": "₹1,450.00",
+   "size": 0.038,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  }
+ ]
+}

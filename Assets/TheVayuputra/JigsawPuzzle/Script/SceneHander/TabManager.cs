@@ -2,7 +2,6 @@ using DG.Tweening;
 using System.Collections.Generic;
 using TheVayuputra.Core;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class TabManager : MonoBehaviour
 {
@@ -10,43 +9,74 @@ public class TabManager : MonoBehaviour
     [SerializeField] private VayuPopup TabPanel;
     [SerializeField] private GameObject MoveObject;
     [SerializeField] private List<GameObject> AllObject = new List<GameObject>();
+    // Resting anchoredPosition of every tab, captured at Start.
+    // Anchored positions are in canvas units relative to the tab's anchors,
+    // so they stay valid on every resolution and aspect ratio.
     [SerializeField] private List<Vector3> startPosition = new List<Vector3>();
 
-    public int CurreIndex;  
+    public int CurreIndex;
     public int SelectedPanelIndex;
-    private float YPosition = 50f;
+
+    private const int HomeIndex = 2;
+    // How far the selected tab rises, in canvas units (not screen pixels).
+    private const float SelectedLift = 50f;
+    private const float SelectedScale = 1.3f;
+    private const float MoverDuration = 0.3f;
+    private const float TabDuration = 0.32f;
 
     private void Start()
     {
-        startPosition.Clear();
-        foreach (var obj in AllObject)
+        CacheStartPositions();
+
+        // The Home tab is the one shown on launch.
+        CurreIndex = HomeIndex;
+        SelectedPanelIndex = HomeIndex;
+
+        RectTransform home = GetTabRect(HomeIndex);
+        if (home != null)
         {
-            startPosition.Add(obj.transform.localPosition);
+            home.anchoredPosition = RestingPosition(HomeIndex) + new Vector2(0f, SelectedLift);
+            home.localScale = Vector3.one * SelectedScale;
         }
-        AllObject[2].transform.position=new Vector3(AllObject[2].transform.position.x, AllObject[2].transform.position.y + YPosition, AllObject[2].transform.position.z);
-        AllObject[2].transform.localScale=new Vector3(1.3f, 1.3f, 1.3f);
     }
+
     public void ClickButton(int panelIndex)
     {
-        for (int i = 0; i < AllPanel.Count; i++)
+        if (panelIndex < 0 || panelIndex >= AllPanel.Count)
         {
-            AllPanel[i].enabled = false;
+            Debug.LogError("Invalid panel index: " + panelIndex);
+            return;
         }
+
+        // Tapping the tab that is already open must not hide its panel.
         if (SelectedPanelIndex == panelIndex)
         {
             return;
         }
-        if (panelIndex == 2)
+
+        for (int i = 0; i < AllPanel.Count; i++)
         {
-            TabPanel.Open();
-        }
-        else
-        {
-            TabPanel.SetToClose();
-            VayuPopupManager.intance.RemoveToOpenPopup(TabPanel);
+            if (AllPanel[i] != null)
+                AllPanel[i].enabled = false;
         }
 
-        AllPanel[panelIndex].enabled = true;
+        if (TabPanel != null)
+        {
+            if (panelIndex == HomeIndex)
+            {
+                TabPanel.Open();
+            }
+            else
+            {
+                TabPanel.SetToClose();
+                if (VayuPopupManager.intance != null)
+                    VayuPopupManager.intance.RemoveToOpenPopup(TabPanel);
+            }
+        }
+
+        if (AllPanel[panelIndex] != null)
+            AllPanel[panelIndex].enabled = true;
+
         MoveObjectToPanel(panelIndex);
         CurreIndex = panelIndex;
         SelectedPanelIndex = panelIndex;
@@ -54,30 +84,36 @@ public class TabManager : MonoBehaviour
 
     public void MoveObjectToPanel(int panelIndex)
     {
-        AllObject[CurreIndex].transform.localPosition = startPosition[CurreIndex];  
-        AllObject[CurreIndex].transform.localScale = Vector3.one;  
-
         if (panelIndex < 0 || panelIndex >= AllObject.Count)
         {
             Debug.LogError("Invalid panel index: " + panelIndex);
             return;
         }
+
+        if (startPosition.Count != AllObject.Count)
+            CacheStartPositions();
+
+        // Put every other tab back to its resting place.
         for (int i = 0; i < AllObject.Count; i++)
         {
-            RectTransform rectTransform = AllObject[i].GetComponent<RectTransform>();
-            if (rectTransform != null)
-            {
-                rectTransform.anchoredPosition = new Vector2(rectTransform.anchoredPosition.x, rectTransform.anchoredPosition.y);
-                rectTransform.localScale = Vector3.one;
-            }
+            if (i != panelIndex)
+                ResetTab(i);
         }
-        Sequence sequence = DOTween.Sequence();
 
+        RectTransform target = GetTabRect(panelIndex);
+        if (target == null)
+            return;
 
-        sequence.Append(MoveObject.transform.DOMoveX(AllObject[panelIndex].transform.position.x, 0.3f));
-        sequence.Join(AllObject[panelIndex].transform.DOMoveY(AllObject[panelIndex].transform.position.y + YPosition, 0.32f));
-        sequence.Join(AllObject[panelIndex].transform.DOScale(1.3f, 0.32f));
-        //ResetObjectPosition();
+        target.DOKill();
+
+        if (MoveObject != null)
+        {
+            MoveObject.transform.DOKill();
+            MoveObject.transform.DOMoveX(target.position.x, MoverDuration);
+        }
+
+        target.DOAnchorPosY(RestingPosition(panelIndex).y + SelectedLift, TabDuration);
+        target.DOScale(SelectedScale, TabDuration);
     }
 
     public void ResetObjectPosition()
@@ -88,13 +124,40 @@ public class TabManager : MonoBehaviour
             {
                 continue;
             }
-            RectTransform rectTransform = AllObject[i].GetComponent<RectTransform>();
-            if (rectTransform != null)
-            {
-                rectTransform.anchoredPosition = new Vector2(rectTransform.anchoredPosition.x, startPosition[i].y);
-                rectTransform.localScale = Vector3.one;
-            }
+            ResetTab(i);
         }
     }
 
+    private void CacheStartPositions()
+    {
+        startPosition.Clear();
+        for (int i = 0; i < AllObject.Count; i++)
+        {
+            RectTransform rect = GetTabRect(i);
+            startPosition.Add(rect != null ? (Vector3)rect.anchoredPosition : Vector3.zero);
+        }
+    }
+
+    private void ResetTab(int index)
+    {
+        RectTransform rect = GetTabRect(index);
+        if (rect == null)
+            return;
+
+        rect.DOKill();
+        rect.anchoredPosition = RestingPosition(index);
+        rect.localScale = Vector3.one;
+    }
+
+    private Vector2 RestingPosition(int index)
+    {
+        return index >= 0 && index < startPosition.Count ? (Vector2)startPosition[index] : Vector2.zero;
+    }
+
+    private RectTransform GetTabRect(int index)
+    {
+        if (index < 0 || index >= AllObject.Count || AllObject[index] == null)
+            return null;
+        return AllObject[index].transform as RectTransform;
+    }
 }

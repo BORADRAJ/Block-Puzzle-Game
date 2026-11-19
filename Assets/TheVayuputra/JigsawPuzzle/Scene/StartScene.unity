@@ -178,8 +178,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: ab8e68d818b93db47b5495d578d3533b, type: 2}
+  m_sharedMaterial: {fileID: -4880706781758209514, guid: ab8e68d818b93db47b5495d578d3533b,
+    type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -389,8 +390,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 0
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c016af3ce6c81b645b0a2572e91fa13e, type: 2}
-  m_sharedMaterial: {fileID: -3666711415760478055, guid: c016af3ce6c81b645b0a2572e91fa13e,
+  m_fontAsset: {fileID: 11400000, guid: ab8e68d818b93db47b5495d578d3533b, type: 2}
+  m_sharedMaterial: {fileID: -4880706781758209514, guid: ab8e68d818b93db47b5495d578d3533b,
     type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -588,6 +589,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   startSceneHandler: {fileID: 1141239475}
+  splashDuration: 1.5
 --- !u!1 &931687625
 GameObject:
   m_ObjectHideFlags: 0
@@ -938,8 +940,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Loading...
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c016af3ce6c81b645b0a2572e91fa13e, type: 2}
-  m_sharedMaterial: {fileID: -3666711415760478055, guid: c016af3ce6c81b645b0a2572e91fa13e,
+  m_fontAsset: {fileID: 11400000, guid: ab8e68d818b93db47b5495d578d3533b, type: 2}
+  m_sharedMaterial: {fileID: -4880706781758209514, guid: ab8e68d818b93db47b5495d578d3533b,
     type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}

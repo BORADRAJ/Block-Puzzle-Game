@@ -8,6 +8,9 @@ namespace JigsawPuzzleGame
     {
 
         public bool enableInput { get; private set; } = false;
+
+        /// <summary>Raised when a move joins at least one new pair of pieces.</summary>
+        public event System.Action PiecesMatched;
         [Header("Setup")]
         [SerializeField] private GameObject piecePrefab;
         [SerializeField] private Transform pieceParent;
@@ -44,6 +47,21 @@ namespace JigsawPuzzleGame
 
         private int gridSizeX = 1;
         private int gridSizeY = 1;
+        public int TotalPieceCount => pieces.Count;
+        public int SolvedPieceCount
+        {
+            get
+            {
+                int solved = 0;
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    if (pieces[i].currentIndex == pieces[i].correctIndex)
+                        solved++;
+                }
+                return solved;
+            }
+        }
+
         public void SetEnableInput(bool b)
         {
             enableInput = b;
@@ -633,6 +651,9 @@ namespace JigsawPuzzleGame
                     }
                 }
             }
+            if (playLockFeedback && newlyMatchedEdges > 0)
+                PiecesMatched?.Invoke();
+
             if (playLockFeedback)
             {
                 HashSet<PuzzlePiece> visited = new HashSet<PuzzlePiece>();
@@ -910,9 +931,28 @@ namespace JigsawPuzzleGame
         }
         private void SetScaleDownOnLevelComplete()
         {
-            pieceParent.DOScale(0.85f, 0.5f);
+            if (pieceParent != null)
+                pieceParent.DOScale(0.85f, 0.5f);
             // pieceParent.DOLocalMoveY(1.5f, 0.5f);
-            LevelManager.Instance.CompleteLevel();
+
+            // Static references are cleared by an Editor domain reload while the
+            // DontDestroyOnLoad LevelManager object can remain alive. Resolve the
+            // live scene instance so completion still advances instead of throwing.
+            LevelManager levelManager = LevelManager.Instance;
+            if (levelManager == null)
+            {
+                levelManager = FindFirstObjectByType<LevelManager>(FindObjectsInactive.Include);
+                if (levelManager != null)
+                    LevelManager.Instance = levelManager;
+            }
+
+            if (levelManager == null)
+            {
+                Debug.LogError("[PuzzleBoard] Cannot complete the level because LevelManager is unavailable.");
+                return;
+            }
+
+            levelManager.CompleteLevel();
         }
         private void ClearExistingPieces()
         {

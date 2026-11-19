@@ -13,3 +13,18 @@ MonoBehaviour:
   m_Name: EconomySettings
   m_EditorClassIdentifier: 
   startingCoinBalance: 100
+  dailyRewards:
+  - coins: 20
+    hints: 0
+  - coins: 30
+    hints: 0
+  - coins: 100
+    hints: 0
+  - coins: 150
+    hints: 0
+  - coins: 200
+    hints: 0
+  - coins: 300
+    hints: 0
+  - coins: 500
+    hints: 0

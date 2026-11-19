@@ -41,7 +41,18 @@ namespace JigsawPuzzleGame
 
         public void OnClick_CompletedLevel()
         {
-            OnClick_QuickLevelComplete();
+            OnClick_CompleteLevelByRewardedAd();
+        }
+
+        /// <summary>
+        /// Completes the active level only after the ad network confirms that its
+        /// rewarded video was earned.  Do not grant progress when an ad is merely
+        /// opened or closed: the reward callback is sent only for a completed ad.
+        /// </summary>
+        public void OnClick_CompleteLevelByRewardedAd()
+        {
+            CanvasUIManager.Instance?.OnCompleteLevelByRewardedAd();
+            menu.CloseMenu();
         }
 
         public void OnClick_QuickLevelComplete()
@@ -115,7 +126,7 @@ namespace JigsawPuzzleGame
             }
             else if (Input.GetKeyUp(KeyCode.C))
             {
-                OnClick_CompletedLevel();
+                OnClick_QuickLevelComplete();
             }
             else if (Input.GetKeyUp(KeyCode.S))
             {

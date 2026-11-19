@@ -1,0 +1,292 @@
+{
+ "elements": [
+  {
+   "id": "panel",
+   "kind": "image",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sprite": "Offers/panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "titleBanner",
+   "kind": "image",
+   "rect": [
+    0.03,
+    0.77,
+    0.97,
+    1.08
+   ],
+   "sprite": "Offers/banner.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "close",
+   "kind": "image",
+   "rect": [
+    0.87,
+    0.9,
+    1.07,
+    1.05
+   ],
+   "sprite": "Shared/btn_close.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "rect": [
+    0.14,
+    0.84,
+    0.86,
+    0.96
+   ],
+   "sprite": "",
+   "text": "Special Offers",
+   "size": 0.09,
+   "face": "#FFFFFF",
+   "outline": "#07135F",
+   "align": "center"
+  },
+  {
+   "id": "hero",
+   "kind": "image",
+   "rect": [
+    0.05,
+    0.5,
+    0.95,
+    0.78
+   ],
+   "sprite": "Offers/hero.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "leftCard",
+   "kind": "image",
+   "rect": [
+    0.07,
+    0.26,
+    0.48,
+    0.5
+   ],
+   "sprite": "Offers/offer_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "rightCard",
+   "kind": "image",
+   "rect": [
+    0.52,
+    0.26,
+    0.93,
+    0.5
+   ],
+   "sprite": "Offers/offer_card.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "coins",
+   "kind": "image",
+   "rect": [
+    0.13,
+    0.34,
+    0.43,
+    0.46
+   ],
+   "sprite": "Offers/img_coins.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "noAds",
+   "kind": "image",
+   "rect": [
+    0.61,
+    0.33,
+    0.86,
+    0.46
+   ],
+   "sprite": "Offers/img_noads_shield.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "plus",
+   "kind": "image",
+   "rect": [
+    0.46,
+    0.35,
+    0.54,
+    0.41
+   ],
+   "sprite": "Offers/plus.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "coinTitle",
+   "kind": "text",
+   "rect": [
+    0.1,
+    0.3,
+    0.45,
+    0.34
+   ],
+   "sprite": "",
+   "text": "Coin Packs",
+   "size": 0.05,
+   "face": "#08145E",
+   "outline": "#FFFFFF",
+   "align": "center"
+  },
+  {
+   "id": "coinBody",
+   "kind": "text",
+   "rect": [
+    0.1,
+    0.26,
+    0.45,
+    0.3
+   ],
+   "sprite": "",
+   "text": "Fill your purse",
+   "size": 0.031,
+   "face": "#6A3321",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "adsTitle",
+   "kind": "text",
+   "rect": [
+    0.55,
+    0.3,
+    0.91,
+    0.34
+   ],
+   "sprite": "",
+   "text": "No Ads",
+   "size": 0.05,
+   "face": "#08145E",
+   "outline": "#FFFFFF",
+   "align": "center"
+  },
+  {
+   "id": "adsBody",
+   "kind": "text",
+   "rect": [
+    0.55,
+    0.23,
+    0.91,
+    0.3
+   ],
+   "sprite": "",
+   "text": "Puzzle without\nbreaks",
+   "size": 0.031,
+   "face": "#6A3321",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "priceButton",
+   "kind": "image",
+   "rect": [
+    0.15,
+    0.1,
+    0.85,
+    0.21
+   ],
+   "sprite": "Shared/btn_green_big.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "price",
+   "kind": "text",
+   "rect": [
+    0.23,
+    0.12,
+    0.77,
+    0.19
+   ],
+   "sprite": "",
+   "text": "₹1,350.00",
+   "size": 0.075,
+   "face": "#FFFFFF",
+   "outline": "#042B12",
+   "align": "center"
+  },
+  {
+   "id": "ribbon",
+   "kind": "image",
+   "rect": [
+    0.1,
+    -0.02,
+    0.9,
+    0.1
+   ],
+   "sprite": "Offers/ribbon_blue.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "ribbonText",
+   "kind": "text",
+   "rect": [
+    0.18,
+    0.01,
+    0.82,
+    0.07
+   ],
+   "sprite": "",
+   "text": "New deals every day!",
+   "size": 0.041,
+   "face": "#FFFFFF",
+   "outline": "#08145E",
+   "align": "center"
+  }
+ ]
+}

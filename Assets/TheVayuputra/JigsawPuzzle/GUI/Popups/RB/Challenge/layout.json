@@ -1,0 +1,260 @@
+{
+ "elements": [
+  {
+   "id": "panel",
+   "kind": "image",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sprite": "Challenge/panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "banner",
+   "kind": "image",
+   "rect": [
+    0.035,
+    0.805,
+    0.965,
+    1.035
+   ],
+   "sprite": "Challenge/banner.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "close",
+   "kind": "image",
+   "rect": [
+    0.855,
+    0.955,
+    0.985,
+    1.085
+   ],
+   "sprite": "Shared/btn_close.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "rect": [
+    0.135,
+    0.875,
+    0.865,
+    0.98
+   ],
+   "sprite": "",
+   "text": "Daily Challenge",
+   "size": 0.087,
+   "face": "#FFFDF6",
+   "outline": "#062765",
+   "align": "center"
+  },
+  {
+   "id": "hero",
+   "kind": "image",
+   "rect": [
+    0.075,
+    0.445,
+    0.925,
+    0.815
+   ],
+   "sprite": "Challenge/hero.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "objective_card",
+   "kind": "image",
+   "rect": [
+    0.095,
+    0.33,
+    0.905,
+    0.475
+   ],
+   "sprite": "Shared/card_cream.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "objective",
+   "kind": "text",
+   "rect": [
+    0.145,
+    0.37,
+    0.855,
+    0.445
+   ],
+   "sprite": "",
+   "text": "Finish a 100-piece puzzle\nin under 10:00",
+   "size": 0.052,
+   "face": "#071B60",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "objective_divider",
+   "kind": "image",
+   "rect": [
+    0.22,
+    0.342,
+    0.78,
+    0.365
+   ],
+   "sprite": "Challenge/divider_puzzle.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "coin_chip",
+   "kind": "image",
+   "rect": [
+    0.105,
+    0.205,
+    0.485,
+    0.3
+   ],
+   "sprite": "Shared/chip_cobalt.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "coin_icon",
+   "kind": "image",
+   "rect": [
+    0.135,
+    0.219,
+    0.245,
+    0.283
+   ],
+   "sprite": "Shared/icon_puzzle_coin.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "coin_reward",
+   "kind": "text",
+   "rect": [
+    0.26,
+    0.221,
+    0.445,
+    0.278
+   ],
+   "sprite": "",
+   "text": "Coin\nreward",
+   "size": 0.04,
+   "face": "#FFFDF6",
+   "outline": "#062765",
+   "align": "center"
+  },
+  {
+   "id": "daily_chip",
+   "kind": "image",
+   "rect": [
+    0.515,
+    0.205,
+    0.895,
+    0.3
+   ],
+   "sprite": "Shared/chip_cobalt.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "calendar_clock",
+   "kind": "image",
+   "rect": [
+    0.545,
+    0.219,
+    0.655,
+    0.283
+   ],
+   "sprite": "Challenge/icon_calendar_clock.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "daily_reward",
+   "kind": "text",
+   "rect": [
+    0.665,
+    0.221,
+    0.865,
+    0.278
+   ],
+   "sprite": "",
+   "text": "New\nevery day",
+   "size": 0.039,
+   "face": "#FFFDF6",
+   "outline": "#062765",
+   "align": "center"
+  },
+  {
+   "id": "play_button",
+   "kind": "image",
+   "rect": [
+    0.125,
+    0.045,
+    0.875,
+    0.17
+   ],
+   "sprite": "Shared/btn_green_big.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "play",
+   "kind": "text",
+   "rect": [
+    0.295,
+    0.068,
+    0.705,
+    0.145
+   ],
+   "sprite": "",
+   "text": "Play",
+   "size": 0.088,
+   "face": "#FFFFFF",
+   "outline": "#075008",
+   "align": "center"
+  }
+ ]
+}

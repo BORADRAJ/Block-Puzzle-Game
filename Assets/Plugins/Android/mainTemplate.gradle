@@ -15,6 +15,7 @@ dependencies {
 
 // Android Resolver Exclusions Start
 android {
+    ndkVersion "**NDKVERSION**"
   packaging {
       exclude ('/lib/armeabi/*' + '*')
       exclude ('/lib/armeabi-v7a/*' + '*')
@@ -37,6 +38,7 @@ android {
     }
 
     defaultConfig {
+**DEFAULT_CONFIG_SETUP**
         minSdk **MINSDK**
         targetSdk **TARGETSDK**
         ndk {

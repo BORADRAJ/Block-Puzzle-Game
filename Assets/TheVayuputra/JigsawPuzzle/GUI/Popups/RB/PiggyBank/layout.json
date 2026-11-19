@@ -1,0 +1,276 @@
+{
+ "elements": [
+  {
+   "id": "panel",
+   "kind": "image",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sprite": "PiggyBank/panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "banner",
+   "kind": "image",
+   "rect": [
+    0.025,
+    0.845,
+    0.975,
+    1.045
+   ],
+   "sprite": "PiggyBank/banner.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "close",
+   "kind": "image",
+   "rect": [
+    0.855,
+    0.985,
+    0.995,
+    1.12
+   ],
+   "sprite": "Shared/btn_close.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "rect": [
+    0.205,
+    0.9,
+    0.795,
+    0.995
+   ],
+   "sprite": "",
+   "text": "Piggy Bank",
+   "size": 0.085,
+   "face": "#FFFDF6",
+   "outline": "#062765",
+   "align": "center"
+  },
+  {
+   "id": "hero",
+   "kind": "image",
+   "rect": [
+    0.09,
+    0.475,
+    0.91,
+    0.85
+   ],
+   "sprite": "PiggyBank/hero.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "count_pill",
+   "kind": "image",
+   "rect": [
+    0.325,
+    0.39,
+    0.675,
+    0.462
+   ],
+   "sprite": "PiggyBank/count_pill.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "count_coin",
+   "kind": "image",
+   "rect": [
+    0.335,
+    0.397,
+    0.455,
+    0.457
+   ],
+   "sprite": "Shared/icon_puzzle_coin.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "count",
+   "kind": "text",
+   "rect": [
+    0.49,
+    0.4,
+    0.625,
+    0.452
+   ],
+   "sprite": "",
+   "text": "0",
+   "size": 0.06,
+   "face": "#5B2117",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "progress_track",
+   "kind": "image",
+   "rect": [
+    0.105,
+    0.3,
+    0.895,
+    0.365
+   ],
+   "sprite": "PiggyBank/progress_track.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "progress_fill",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.313,
+    0.13,
+    0.352
+   ],
+   "sprite": "PiggyBank/progress_fill.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "progress_label",
+   "kind": "text",
+   "rect": [
+    0.35,
+    0.316,
+    0.65,
+    0.354
+   ],
+   "sprite": "",
+   "text": "Empty",
+   "size": 0.041,
+   "face": "#FFFDF6",
+   "outline": "#5B2117",
+   "align": "center"
+  },
+  {
+   "id": "progress_divider",
+   "kind": "image",
+   "rect": [
+    0.205,
+    0.25,
+    0.795,
+    0.265
+   ],
+   "sprite": "PiggyBank/divider_line.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "small_pill",
+   "kind": "image",
+   "rect": [
+    0.38,
+    0.238,
+    0.62,
+    0.272
+   ],
+   "sprite": "PiggyBank/small_pill.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "progress_numbers",
+   "kind": "text",
+   "rect": [
+    0.395,
+    0.24,
+    0.605,
+    0.269
+   ],
+   "sprite": "",
+   "text": "0 / 5,000",
+   "size": 0.03,
+   "face": "#5B2117",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "description",
+   "kind": "text",
+   "rect": [
+    0.135,
+    0.15,
+    0.865,
+    0.225
+   ],
+   "sprite": "",
+   "text": "Finish puzzles to fill your piggy.\nBreak it open when it is full!",
+   "size": 0.039,
+   "face": "#5B2117",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "break_button",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.045,
+    0.88,
+    0.145
+   ],
+   "sprite": "Shared/btn_green_big.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "break_label",
+   "kind": "text",
+   "rect": [
+    0.205,
+    0.067,
+    0.795,
+    0.122
+   ],
+   "sprite": "",
+   "text": "Break the Piggy",
+   "size": 0.067,
+   "face": "#FFFFFF",
+   "outline": "#075008",
+   "align": "center"
+  }
+ ]
+}

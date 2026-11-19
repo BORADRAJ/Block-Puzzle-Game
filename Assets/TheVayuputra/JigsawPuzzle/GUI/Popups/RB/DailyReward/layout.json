@@ -1,0 +1,308 @@
+{
+ "elements": [
+  {
+   "id": "panel",
+   "kind": "image",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sprite": "DailyReward/panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "banner",
+   "kind": "image",
+   "rect": [
+    0.06,
+    0.84,
+    0.94,
+    1.05
+   ],
+   "sprite": "DailyReward/banner.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "close",
+   "kind": "image",
+   "rect": [
+    0.87,
+    0.91,
+    1.06,
+    1.06
+   ],
+   "sprite": "Shared/btn_close.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "rect": [
+    0.16,
+    0.89,
+    0.84,
+    0.99
+   ],
+   "sprite": "",
+   "text": "Daily Reward",
+   "size": 0.08,
+   "face": "#FFFFFF",
+   "outline": "#07135F",
+   "align": "center"
+  },
+  {
+   "id": "hero",
+   "kind": "image",
+   "rect": [
+    0.06,
+    0.63,
+    0.94,
+    0.85
+   ],
+   "sprite": "DailyReward/hero.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "subtitle",
+   "kind": "image",
+   "rect": [
+    0.08,
+    0.6,
+    0.92,
+    0.66
+   ],
+   "sprite": "DailyReward/subtitle_scroll.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "subtitleText",
+   "kind": "text",
+   "rect": [
+    0.12,
+    0.615,
+    0.88,
+    0.65
+   ],
+   "sprite": "",
+   "text": "Come back every day to build your streak!",
+   "size": 0.032,
+   "face": "#08145E",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "day1",
+   "kind": "image",
+   "rect": [
+    0.08,
+    0.48,
+    0.48,
+    0.58
+   ],
+   "sprite": "DailyReward/day_tile_claimed.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day2",
+   "kind": "image",
+   "rect": [
+    0.52,
+    0.48,
+    0.92,
+    0.58
+   ],
+   "sprite": "DailyReward/day_tile_claimed.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day3",
+   "kind": "image",
+   "rect": [
+    0.08,
+    0.36,
+    0.48,
+    0.47
+   ],
+   "sprite": "DailyReward/day_tile_today.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day4",
+   "kind": "image",
+   "rect": [
+    0.52,
+    0.36,
+    0.92,
+    0.47
+   ],
+   "sprite": "DailyReward/day_tile.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day5",
+   "kind": "image",
+   "rect": [
+    0.08,
+    0.24,
+    0.48,
+    0.35
+   ],
+   "sprite": "DailyReward/day_tile.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day6",
+   "kind": "image",
+   "rect": [
+    0.52,
+    0.24,
+    0.92,
+    0.35
+   ],
+   "sprite": "DailyReward/day_tile.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day7Panel",
+   "kind": "image",
+   "rect": [
+    0.07,
+    0.07,
+    0.93,
+    0.22
+   ],
+   "sprite": "DailyReward/day7_panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "day7Tag",
+   "kind": "image",
+   "rect": [
+    0.38,
+    0.2,
+    0.62,
+    0.28
+   ],
+   "sprite": "DailyReward/day7_tag.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "gift",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.085,
+    0.35,
+    0.205
+   ],
+   "sprite": "DailyReward/gift_big.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "claim",
+   "kind": "image",
+   "rect": [
+    0.2,
+    -0.06,
+    0.8,
+    0.055
+   ],
+   "sprite": "Shared/btn_green_big.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "claimText",
+   "kind": "text",
+   "rect": [
+    0.32,
+    -0.04,
+    0.68,
+    0.03
+   ],
+   "sprite": "",
+   "text": "Claim",
+   "size": 0.078,
+   "face": "#FFFFFF",
+   "outline": "#042B12",
+   "align": "center"
+  },
+  {
+   "id": "day7Copy",
+   "kind": "text",
+   "rect": [
+    0.4,
+    0.1,
+    0.88,
+    0.16
+   ],
+   "sprite": "",
+   "text": "Mega Gift +500 Coins",
+   "size": 0.04,
+   "face": "#FFFFFF",
+   "outline": "#07135F",
+   "align": "center"
+  }
+ ]
+}

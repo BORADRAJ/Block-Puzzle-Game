@@ -88,7 +88,26 @@ namespace JigsawPuzzleGame
         {
             return currentLevelInstance.difficulty == LevelDifficulty.Hard;
         }
+
+        public LevelDifficulty CurrentDifficulty =>
+            currentLevelInstance != null ? currentLevelInstance.difficulty : LevelDifficulty.Easy;
+
+        /// <summary>Stops a rewarded auto-solve that is still placing pieces.</summary>
+        public void StopAutoSolve()
+        {
+            if (solveLevelCoroutine == null)
+                return;
+
+            StopCoroutine(solveLevelCoroutine);
+            solveLevelCoroutine = null;
+        }
         #region Level Access
+
+        /// <summary>True when a level with this number exists (no error logging).</summary>
+        public bool HasLevel(int levelNo)
+        {
+            return levelNo > 0 && levelNo <= totalLevel;
+        }
 
         public Level GetLevel(int levelNo)
         {
@@ -229,7 +248,7 @@ namespace JigsawPuzzleGame
                     );
 
                     CanvasUIManager.Instance.ShowToast(error);
-                    CanvasUIManager.Instance.OnQuitLevel();
+                    CanvasUIManager.Instance.QuitLevel(false);
 
                     yield break;
                 }
@@ -291,6 +310,30 @@ namespace JigsawPuzzleGame
             solveLevelCoroutine = StartCoroutine(SolveCurrentLevelRoutine(moveDurationPerPiece));
         }
 
+        /// <summary>Auto-places pieces only until the requested total puzzle completion is reached.</summary>
+        public void SolveCurrentLevelToPercent(float targetPercent, float moveDurationPerPiece = 0.15f)
+        {
+            if (solveLevelCoroutine != null || puzzleBoard == null || puzzleBoard.TotalPieceCount == 0)
+                return;
+
+            int targetSolvedPieces = Mathf.CeilToInt(
+                puzzleBoard.TotalPieceCount * Mathf.Clamp01(targetPercent));
+            int piecesToPlace = Mathf.Max(0, targetSolvedPieces - puzzleBoard.SolvedPieceCount);
+            if (piecesToPlace == 0)
+                return;
+
+            GameManager.Instance?.ReportEvent(
+                "AUTO_SOLVE_TO_PERCENT_USED",
+                new Dictionary<string, string>
+                {
+                    { "CurrentLevel", $"{GameData.CurrentLevel}" },
+                    { "TargetPercent", $"{targetPercent:P0}" },
+                    { "PiecesToPlace", $"{piecesToPlace}" }
+                });
+            solveLevelCoroutine = StartCoroutine(
+                SolveCurrentLevelPiecesRoutine(piecesToPlace, moveDurationPerPiece));
+        }
+
         private IEnumerator SolveCurrentLevelRoutine(float moveDurationPerPiece)
         {
             float stepWait = Mathf.Max(0.05f, moveDurationPerPiece + 0.02f);
@@ -302,6 +345,24 @@ namespace JigsawPuzzleGame
             }
 
             solveLevelCoroutine = null;
+        }
+
+        private IEnumerator SolveCurrentLevelPiecesRoutine(int piecesToPlace, float moveDurationPerPiece)
+        {
+            float stepWait = Mathf.Max(0.05f, moveDurationPerPiece + 0.02f);
+            puzzleBoard.SetEnableInput(false);
+
+            for (int i = 0; i < piecesToPlace; i++)
+            {
+                if (!puzzleBoard.TryUseHintPlaceOnePiece(moveDurationPerPiece))
+                    break;
+
+                yield return new WaitForSeconds(stepWait);
+            }
+
+            solveLevelCoroutine = null;
+            if (puzzleBoard.SolvedPieceCount < puzzleBoard.TotalPieceCount)
+                puzzleBoard.SetEnableInput(true);
         }
 
         #endregion

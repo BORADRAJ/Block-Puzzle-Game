@@ -25,7 +25,7 @@ MonoBehaviour:
   navSelected: {r: 1, g: 0.9411765, b: 0.8392157, a: 1}
   cardFill: {r: 1, g: 0.9647059, b: 0.9098039, a: 1}
   headerRed: {r: 0.7882353, g: 0.27058825, b: 0.36078432, a: 1}
-  titleFont: {fileID: 11400000, guid: af4957b280397d54aa6216544e57fe37, type: 2}
+  titleFont: {fileID: 11400000, guid: ab8e68d818b93db47b5495d578d3533b, type: 2}
   titleSize: 64
   headingSize: 44
   bodySize: 32

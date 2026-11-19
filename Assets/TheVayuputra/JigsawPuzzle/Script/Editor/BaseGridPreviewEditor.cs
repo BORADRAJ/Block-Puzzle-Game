@@ -78,7 +78,7 @@ public class LevelEditor : BaseGridPreviewEditor
         Level level = (Level)target;
 
         GUILayout.Space(15);
-        DrawImagePreviewWithGrid(level.sourceImage, level.gridSizeX, level.gridSizeY);
+        DrawImagePreviewWithGrid(level.levelImage, level.gridSizeX, level.gridSizeY);
     }
 }
 

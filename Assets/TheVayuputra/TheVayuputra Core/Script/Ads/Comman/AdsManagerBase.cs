@@ -28,12 +28,26 @@ namespace TheVayuputra.Core
         public abstract bool ShowBanner();
         public abstract bool HideBanner();
 
+        // ---- Native Overlay ----
+        public abstract bool IsReadyNativeOverlay();
+        public abstract bool ShowNativeOverlay();
+        public abstract bool HideNativeOverlay();
+
+        public event System.Action NativeOverlayLoaded;
+        public event System.Action<string> NativeOverlayFailed;
+        protected void RaiseNativeOverlayLoaded() { NativeOverlayLoaded?.Invoke(); }
+        protected void RaiseNativeOverlayFailed(string error) { NativeOverlayFailed?.Invoke(error); }
+        public virtual bool IsNativeOverlayLoaded => false;
+        public virtual bool IsNativeOverlayLoading => false;
+        public virtual bool RequestNativeOverlay() { RaiseNativeOverlayFailed("unsupported"); return false; }
+        public virtual bool ShowNativeOverlayInArea(float topNormalized, float heightNormalized) { return ShowNativeOverlay(); }
+
         // ---- Interstitial ----
         public abstract bool IsReadyInterstitial();
         public abstract bool ShowInterstitial(System.Action onClosed = null);
 
         // ---- Rewarded ----
         public abstract bool IsReadyRewarded();
-        public abstract bool ShowRewarded(System.Action onRewarded = null);
+        public abstract bool ShowRewarded(System.Action onRewarded = null, System.Action onClosed = null);
     }
 }

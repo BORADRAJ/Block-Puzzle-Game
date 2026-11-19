@@ -15,6 +15,8 @@ namespace JigsawPuzzleGame
         public VayuPopup gameCompletePopup;
         public VayuPopup collectionPopup;
         public VayuPopup LevelQuitPopup;
+        [Tooltip("Shown when the level timer runs out.")]
+        public VayuPopup LevelFailedPopup;
         public CollectionBoardUI collectionBoardUI;
         public TextMeshProUGUI playBtnText;
 
@@ -38,7 +40,12 @@ namespace JigsawPuzzleGame
         public TextMeshProUGUI toastLbl;
         private Coroutine toastCoroutine;
         private const float toastAnimTime = .5f;
-        private float lastInterstitialTime = -999f;
+        private LevelTimer levelTimer;
+        private GameplayAds gameplayAds;
+        private bool levelFailed;
+        private bool isWaitingForLevelCompletionReward;
+        private int rewardedLevelCompletionStage;
+        private static readonly float[] RewardedLevelCompletionTargets = { 0.10f, 0.30f, 0.60f, 1.00f };
 
         public void Awake()
         {
@@ -49,8 +56,13 @@ namespace JigsawPuzzleGame
             }
             Instance = this;
         }
-        public void Start()
+        private IEnumerator Start()
         {
+            // LevelManager is bootstrapped from MainMenu and survives the scene
+            // transition. Wait for it rather than depending on Start order.
+            while (LevelManager.Instance == null)
+                yield return null;
+
             SetupUI();
             LevelManager.Instance.LoadCurrentLevel();
             gameScreenPopup.SetToOpen();
@@ -75,10 +87,25 @@ namespace JigsawPuzzleGame
             gameScreenPopup.SetToClose();
             gameCompletePopup.SetToClose();
             LevelQuitPopup.SetToClose();
+            if (LevelFailedPopup != null)
+                LevelFailedPopup.SetToClose();
             SetHomeButtonVisible(false);
             UpdateUI();
-            LevelManager.Instance.OnLevelInit.RemoveListener(OnLevelInit);
+
+            if (GetComponent<GameplayQuickMenu>() == null)
+                gameObject.AddComponent<GameplayQuickMenu>();
+
+            levelTimer = GetComponent<LevelTimer>();
+            if (levelTimer == null)
+                levelTimer = gameObject.AddComponent<LevelTimer>();
+            levelTimer.TimeUp += OnLevelTimeUp;
+
+            gameplayAds = GetComponent<GameplayAds>();
+            if (gameplayAds == null)
+                gameplayAds = gameObject.AddComponent<GameplayAds>();
+
             LevelManager.Instance.OnLevelInit.AddListener(OnLevelInit);
+            LevelManager.Instance.OnLevelStart.AddListener(OnLevelStart);
             LevelManager.Instance.OnLevelCompleted.AddListener(OnLevelComplete);
             musicToggle.isOn = GameData.MusicOn.Value;
             sfxToggle.isOn = GameData.SfxOn.Value;
@@ -87,6 +114,24 @@ namespace JigsawPuzzleGame
             sfxToggle.onValueChanged.AddListener(OnSfxToggle);
             vibrationToggle.onValueChanged.AddListener(OnVibrationToggle);
             versionText.text = $"Version {Application.version}";
+        }
+
+        // LevelManager outlives this scene. Without this, every visit to the play
+        // area would leave another listener behind on a destroyed object.
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+
+            if (levelTimer != null)
+                levelTimer.TimeUp -= OnLevelTimeUp;
+
+            if (LevelManager.Instance == null)
+                return;
+
+            LevelManager.Instance.OnLevelInit.RemoveListener(OnLevelInit);
+            LevelManager.Instance.OnLevelStart.RemoveListener(OnLevelStart);
+            LevelManager.Instance.OnLevelCompleted.RemoveListener(OnLevelComplete);
         }
         public void PlayLevel()
         {
@@ -110,17 +155,162 @@ namespace JigsawPuzzleGame
         }
         public void UpdateUI()
         {
-            playBtnText.text = $"Level {GameData.CurrentLevel}";
+            if (playBtnText != null)
+                playBtnText.text = $"Level {GameData.CurrentLevel}";
             UpdateHintUI(GameData.Hint.Value);
-            collectionBoardUI.UpdateCollection(GameData.CurrentLevel);
+            if (collectionBoardUI != null)
+                collectionBoardUI.UpdateCollection(GameData.CurrentLevel);
 
         }
         private void OnLevelInit()
         {
+            rewardedLevelCompletionStage = 0;
+            levelFailed = false;
+            levelTimer?.Stop();
             levelText.text = $"Level {GameData.GetPlayLevel()}";
             lableHardMode.SetActive(LevelManager.Instance.IsCurrentLevelHard());
             SetHomeButtonVisible(true);
         }
+        private void OnLevelStart()
+        {
+            if (pendingNextLevelOpen)
+            {
+                pendingNextLevelOpen = false;
+                gameScreenPopup.SetToOpen();
+                nextLevelReady = true;
+            }
+
+            if (levelTimer != null)
+                levelTimer.Begin(levelTimer.GetDuration(LevelManager.Instance.CurrentDifficulty));
+        }
+
+        // The timer ran out before the puzzle was finished.
+        private void OnLevelTimeUp()
+        {
+            if (levelFailed || LevelManager.Instance == null)
+                return;
+
+            PuzzleBoard board = LevelManager.Instance.puzzleBoard;
+
+            // The last piece is already in place and the win animation is playing.
+            if (board != null && board.TotalPieceCount > 0 && board.SolvedPieceCount >= board.TotalPieceCount)
+                return;
+
+            levelFailed = true;
+            LevelManager.Instance.StopAutoSolve();
+            if (board != null)
+                board.SetEnableInput(false);
+
+            GameManager.Instance?.ReportEvent(
+                "LEVEL_FAILED_TIME_UP",
+                new Dictionary<string, string> { { "CurrentLevel", $"{GameData.GetPlayLevel()}" } });
+
+            if (LevelQuitPopup != null && LevelQuitPopup.isOpen)
+                LevelQuitPopup.Close();
+
+            if (LevelFailedPopup != null)
+            {
+                LevelFailedPopup.transform.SetAsLastSibling();
+                LevelFailedPopup.Open();
+            }
+            else
+            {
+                Debug.LogError("[CanvasUIManager] LevelFailedPopup is not assigned in the Gameplay scene.");
+            }
+
+            InterstitialAds.TryShow("level_failed");
+        }
+
+        public const int ExtraTimeAdSeconds = 10;
+        public const int ExtraTimeCoinSeconds = 20;
+        public const int ExtraTimeCoinCost = 250;
+        private bool continuePending;
+
+        /// <summary>Time's Up "FREE" button: plays a rewarded ad, then adds 10 seconds and resumes the level.</summary>
+        public void OnContinueWithAd()
+        {
+            if (!levelFailed || continuePending)
+                return;
+            if (AdsManagerBase.Instance == null || !AdsManagerBase.Instance.IsReadyRewarded())
+            {
+                ShowToast("No ads available right now!");
+                GameManager.Instance?.ReportEvent("NO_REWARDS_ADS_FOR_EXTRA_TIME");
+                return;
+            }
+            continuePending = true;
+            bool rewarded = false;
+            bool started = AdsManagerBase.Instance.ShowRewarded(
+                () => { rewarded = true; },
+                () =>
+                {
+                    continuePending = false;
+                    if (rewarded)
+                    {
+                        GameManager.Instance?.ReportEvent("EXTRA_TIME_BY_REWARDED_AD");
+                        ContinueLevel(ExtraTimeAdSeconds);
+                    }
+                });
+            if (!started)
+            {
+                continuePending = false;
+                ShowToast("No ads available right now!");
+            }
+        }
+
+        /// <summary>Time's Up coin button: spends 250 coins, then adds 20 seconds and resumes the level.</summary>
+        public void OnContinueWithCoins()
+        {
+            if (!levelFailed || continuePending)
+                return;
+            if (!CurrencyManager.SpendCoins(ExtraTimeCoinCost))
+            {
+                ShowToast("Not enough coins!");
+                return;
+            }
+            GameManager.Instance?.ReportEvent("EXTRA_TIME_BY_COINS");
+            ContinueLevel(ExtraTimeCoinSeconds);
+        }
+
+        /// <summary>Closes the Time's Up popup and resumes the same level with <paramref name="seconds"/> on the clock.</summary>
+        private void ContinueLevel(int seconds)
+        {
+            if (!levelFailed)
+                return;
+            levelFailed = false;
+            if (LevelFailedPopup != null)
+                LevelFailedPopup.Close();
+            PuzzleBoard board = LevelManager.Instance != null ? LevelManager.Instance.puzzleBoard : null;
+            if (board != null)
+                board.SetEnableInput(true);
+            if (levelTimer != null)
+                levelTimer.Begin(seconds);
+        }
+
+        /// <summary>Retry button on the level-failed popup: restarts the same level and its timer.</summary>
+        public void OnRetryLevel()
+        {
+            GameManager.Instance?.ReportEvent(
+                "CLICK_RETRY_LEVEL",
+                new Dictionary<string, string> { { "CurrentLevel", $"{GameData.GetPlayLevel()}" } });
+
+            if (LevelFailedPopup != null)
+                LevelFailedPopup.Close();
+
+            levelFailed = false;
+            gameplayAds?.ResetPlayTime();
+            LevelManager.Instance.LoadCurrentLevel();
+        }
+
+        /// <summary>Close button on the level-failed popup: back to the home screen.</summary>
+        public void OnQuitAfterFail()
+        {
+            if (LevelFailedPopup != null)
+                LevelFailedPopup.Close();
+
+            // The level-failed interstitial was already requested.
+            QuitLevel(false);
+        }
+
         public void OnLevelComplete()
         {
             GameManager.Instance?.ReportEvent(
@@ -129,15 +319,33 @@ namespace JigsawPuzzleGame
                 {
                     { "CompletedLevel", $"{LevelManager.Instance.LastCompletedPlayLevel}" }
                 });
-            gameScreenPopup.Close();
+            levelTimer?.Stop();
+            // The play screen stays visible behind the see-through Level Completed popup (its dim layer blocks taps);
+            // BeginNextLevelBehindLoading snaps it closed before the next level opens it again.
+            LevelCompleteRewardView reward = gameCompletePopup.GetComponent<LevelCompleteRewardView>();
+            if (reward != null)
+                reward.Prepare(); // the popup object stays active between levels, so refresh it on every open
             gameCompletePopup.Open();
-            TryShowInterstitial(GameData.CurrentLevel - 1);
+            InterstitialAds.TryShow("level_complete");
         }
+
+        /// <summary>Quit button on the level-quit popup.</summary>
         public void OnQuitLevel()
+        {
+            QuitLevel(true);
+        }
+
+        public void QuitLevel(bool showInterstitial)
         {
             GameManager.Instance?.ReportEvent(
                 "CLICK_QUIT_LEVEL",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
+            levelTimer?.Stop();
+
+            // The ad covers the screen while the home screen loads behind it.
+            if (showInterstitial)
+                InterstitialAds.TryShow("level_exit");
+
             ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
             LevelManager.Instance.puzzleBoard.ClearBoard();
             gameScreenPopup.Close();
@@ -149,26 +357,83 @@ namespace JigsawPuzzleGame
             LevelQuitPopup.Close();
         }
 
+        /// <summary>Home button on the Level Completed popup: progress is already saved, so go straight home.</summary>
+        public void OnBackHomeAfterWin()
+        {
+            GameManager.Instance?.ReportEvent(
+                "CLICK_HOME_AFTER_WIN",
+                new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
+            GameData.Flush();
+            gameCompletePopup.Close();
+            SetHomeButtonVisible(false);
+            ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
+        }
+
         public void OnBackHomeScreen()
         {
+            // The settings Home button leaves the active level; it must use the
+            // Gameplay scene's quit-level confirmation, not the application exit
+            // popup owned by the MainMenu AppShell.
+            if (LevelQuitPopup == null)
+            {
+                Debug.LogError("[CanvasUIManager] LevelQuitPopup is not assigned in the Gameplay scene.");
+                return;
+            }
+
             GameManager.Instance?.ReportEvent(
                 "EXIT_LEVEL_TO_HOME",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
-           
 
-            LevelQuitPopup.Open();
+            if (!LevelQuitPopup.isOpen && !LevelQuitPopup.isPlaying)
+                LevelQuitPopup.Open();
         }
+
+        // Set while the next level is being generated behind the loading screen.
+        private bool pendingNextLevelOpen;
+        private bool nextLevelReady;
 
         public void OnContinue()
         {
             GameManager.Instance?.ReportEvent(
                 "CLICK_CONTINUE_AFTER_WIN",
                 new Dictionary<string, string> { { "CurrentLevel", $"{GameData.CurrentLevel}" } });
+
+            // Progress was saved by LevelManager.CompleteLevel; flush it before anything else happens.
+            GameData.Flush();
+
+            // NEXT goes straight to the next level behind the animated loading screen. A second tap while a
+            // transition is running is ignored (RunBehindLoading refuses while busy).
+            bool nextLevelExists = LevelManager.Instance != null &&
+                                   LevelManager.Instance.HasLevel(GameData.GetPlayLevel());
+            if (ScenceHandler.Instance != null && nextLevelExists)
+            {
+                ScenceHandler.Instance.RunBehindLoading(
+                    LoadingKind.NextLevel,
+                    BeginNextLevelBehindLoading,
+                    () => nextLevelReady);
+                return;
+            }
+
+            // No further level (or no scene handler): fall back to the level-selection screen.
             ScenceHandler.Instance.LoadScene(SceneName.MainMenu);
             gameCompletePopup.Close();
             SetHomeButtonVisible(false);
             LevelManager.Instance.puzzleBoard.ClearBoard();
             AppUI.AppNavigator.Instance?.EnableShellAndOpenHome();
+        }
+
+        private void BeginNextLevelBehindLoading()
+        {
+            // The loading screen is fully opaque here, so the finished board is never visible again.
+            nextLevelReady = false;
+            pendingNextLevelOpen = true;
+            levelFailed = false;
+            gameCompletePopup.SetToClose();
+            gameScreenPopup.SetToClose();
+            SetHomeButtonVisible(false);
+            LevelManager.Instance.puzzleBoard.ClearBoard();
+            gameplayAds?.ResetPlayTime();
+            LevelManager.Instance.LoadCurrentLevel();
         }
         private void UpdateHintUI(int hintCount)
         {
@@ -206,6 +471,77 @@ namespace JigsawPuzzleGame
                     ShowHint();
                 });
             }
+        }
+
+        /// <summary>
+        /// Completes the active level only after the ad provider confirms a
+        /// reward. Opening, closing, or partially watching an ad never grants
+        /// level progress.
+        /// </summary>
+        public void OnCompleteLevelByRewardedAd()
+        {
+            if (isWaitingForLevelCompletionReward)
+                return;
+
+            if (rewardedLevelCompletionStage >= RewardedLevelCompletionTargets.Length)
+            {
+                ShowToast("The puzzle is already being completed.");
+                return;
+            }
+
+            if (LevelManager.Instance == null || AdsManagerBase.Instance == null ||
+                !AdsManagerBase.Instance.IsReadyRewarded())
+            {
+                ShowToast("No ads available right now!");
+                GameManager.Instance?.ReportEvent("NO_REWARDS_ADS_FOR_LEVEL_COMPLETE");
+                return;
+            }
+
+            isWaitingForLevelCompletionReward = true;
+            if (!AdsManagerBase.Instance.ShowRewarded(
+                    OnLevelCompletionRewardEarned,
+                    OnLevelCompletionRewardAdClosed))
+            {
+                isWaitingForLevelCompletionReward = false;
+                ShowToast("No ads available right now!");
+                return;
+            }
+
+            GameManager.Instance?.ReportEvent(
+                "WATCH_REWARDS_ADS_FOR_LEVEL_COMPLETE",
+                new Dictionary<string, string> { { "CurrentLevel", $"{GameData.GetPlayLevel()}" } });
+        }
+
+        private void OnLevelCompletionRewardEarned()
+        {
+            if (!isWaitingForLevelCompletionReward)
+                return;
+
+            isWaitingForLevelCompletionReward = false;
+            float targetPercent = RewardedLevelCompletionTargets[rewardedLevelCompletionStage];
+            rewardedLevelCompletionStage++;
+            GameManager.Instance?.ReportEvent(
+                "COMPLETE_LEVEL_PERCENT_BY_REWARDS_ADS",
+                new Dictionary<string, string>
+                {
+                    { "CurrentLevel", $"{GameData.GetPlayLevel()}" },
+                    { "WatchNumber", $"{rewardedLevelCompletionStage}" },
+                    { "TargetPercent", $"{targetPercent:P0}" }
+                });
+
+            // Every completed ad moves the board to its next cumulative target:
+            // 10%, 30%, 60%, then 100% on the fourth completed ad.
+            LevelManager.Instance?.SolveCurrentLevelToPercent(targetPercent, 0.15f);
+            ShowToast($"Puzzle completion: {targetPercent:P0}");
+        }
+
+        private void OnLevelCompletionRewardAdClosed()
+        {
+            if (!isWaitingForLevelCompletionReward)
+                return;
+
+            isWaitingForLevelCompletionReward = false;
+            ShowToast("Watch the full video to complete this level.");
         }
         private void ShowHint()
         {
@@ -305,70 +641,6 @@ namespace JigsawPuzzleGame
                 "OPEN_URL",
                 new Dictionary<string, string> { { "Url", url } });
             Application.OpenURL(url);
-        }
-        private void TryShowInterstitial(int completedLevelNo)
-        {
-            if (completedLevelNo <= GameData.NoInterstitialAdsFirstLevelCount)
-            {
-                GameManager.Instance?.ReportEvent(
-                    "INTERSTITIAL_SKIPPED_EARLY_LEVEL",
-                    new Dictionary<string, string> { { "CompletedLevel", $"{completedLevelNo}" } });
-                return;
-            }
-            if (completedLevelNo % GameData.ShowInterstitialAdsParLevelCount != 0)
-            {
-                GameManager.Instance?.ReportEvent(
-                    "INTERSTITIAL_SKIPPED_INTERVAL",
-                    new Dictionary<string, string> { { "CompletedLevel", $"{completedLevelNo}" } });
-                return;
-            }
-
-            int gamesAfterNoAds = completedLevelNo - GameData.NoInterstitialAdsFirstLevelCount;
-            float remainCoolDownTime = GameData.InterstitialCooldown - (Time.time - lastInterstitialTime);
-            Debug.Log($"remain coolDownTime : {remainCoolDownTime}");
-            // Cooldown check
-            if (remainCoolDownTime > 0)
-            {
-                GameManager.Instance?.ReportEvent(
-                    "INTERSTITIAL_SKIPPED_COOLDOWN",
-                    new Dictionary<string, string>
-                    {
-                        { "CompletedLevel", $"{completedLevelNo}" },
-                        { "RemainCooldown", $"{remainCoolDownTime:F2}" }
-                    });
-                return;
-            }
-
-            if (AdsManagerBase.Instance == null)
-            {
-                GameManager.Instance?.ReportEvent(
-                    "INTERSTITIAL_NOT_AVAILABLE",
-                    new Dictionary<string, string> { { "CompletedLevel", $"{completedLevelNo}" } });
-                return;
-            }
-
-            if (AdsManagerBase.Instance.IsReadyInterstitial())
-            {
-                AdsManagerBase.Instance.ShowInterstitial();
-                lastInterstitialTime = Time.time; // store last show time
-                GameManager.Instance?.ReportEvent(
-                    "INTERSTITIAL_SHOWN",
-                    new Dictionary<string, string>
-                    {
-                        { "CompletedLevel", $"{completedLevelNo}" },
-                        { "GamesAfterNoAds", $"{gamesAfterNoAds}" }
-                    });
-            }
-            else
-            {
-                GameManager.Instance?.ReportEvent(
-                    "INTERSTITIAL_NOT_READY",
-                    new Dictionary<string, string>
-                    {
-                        { "CompletedLevel", $"{completedLevelNo}" },
-                        { "GamesAfterNoAds", $"{gamesAfterNoAds}" }
-                    });
-            }
         }
     }
 }

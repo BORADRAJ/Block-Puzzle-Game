@@ -24,7 +24,9 @@ namespace JigsawPuzzleGame.AppUI
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            // A navigator left over from a scene that is still unloading (e.g. the play area's home shell)
+            // must not destroy the freshly loaded MainMenu shell; the new scene's navigator takes over.
+            if (Instance != null && Instance != this && Instance.gameObject.scene == gameObject.scene)
             {
                 Destroy(gameObject);
                 return;
@@ -126,16 +128,7 @@ namespace JigsawPuzzleGame.AppUI
 
         public void HandleAndroidBack()
         {
-            if (Back())
-                return;
-
-            if (CurrentScreen == AppScreenId.Gameplay)
-            {
-                popupHost?.Open(AppPopupId.LevelQuit);
-                return;
-            }
-
-            popupHost?.Open(AppPopupId.Exit);
+            GameExit.ShowExisting();
         }
 
         private void Update()
@@ -143,8 +136,7 @@ namespace JigsawPuzzleGame.AppUI
             if (!activateOnStart)
                 return;
 
-            if (Input.GetKeyDown(KeyCode.Escape))
-                HandleAndroidBack();
+            // Escape/Android Back is handled once by the existing GameExitPanel.
         }
 
         private void RefreshBottomNav()

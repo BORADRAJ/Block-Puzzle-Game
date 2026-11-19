@@ -1,0 +1,324 @@
+{
+ "elements": [
+  {
+   "id": "panel",
+   "kind": "image",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "sprite": "Vip/panel.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "title_banner",
+   "kind": "image",
+   "rect": [
+    0.06,
+    0.77,
+    0.94,
+    1.1
+   ],
+   "sprite": "Vip/banner.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "close",
+   "kind": "image",
+   "rect": [
+    0.81,
+    0.88,
+    1.01,
+    1.08
+   ],
+   "sprite": "Shared/btn_close.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "hero_crown",
+   "kind": "image",
+   "rect": [
+    0.19,
+    0.48,
+    0.81,
+    0.78
+   ],
+   "sprite": "Vip/hero.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "title",
+   "kind": "text",
+   "rect": [
+    0.2,
+    0.87,
+    0.8,
+    0.97
+   ],
+   "sprite": "",
+   "text": "VIP Club",
+   "size": 0.105,
+   "face": "#FFFFFF",
+   "outline": "#07195F",
+   "align": "center"
+  },
+  {
+   "id": "tagline",
+   "kind": "text",
+   "rect": [
+    0.08,
+    0.47,
+    0.92,
+    0.53
+   ],
+   "sprite": "",
+   "text": "Unlock royal perks every day",
+   "size": 0.052,
+   "face": "#07195F",
+   "outline": "",
+   "align": "center"
+  },
+  {
+   "id": "perk_row_1",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.37,
+    0.88,
+    0.44
+   ],
+   "sprite": "Shared/row_cream.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_medal_1",
+   "kind": "image",
+   "rect": [
+    0.16,
+    0.38,
+    0.29,
+    0.435
+   ],
+   "sprite": "Vip/icon_crown_medal.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_text_1",
+   "kind": "text",
+   "rect": [
+    0.33,
+    0.38,
+    0.81,
+    0.43
+   ],
+   "sprite": "",
+   "text": "No ads",
+   "size": 0.052,
+   "face": "#07195F",
+   "outline": "",
+   "align": "left"
+  },
+  {
+   "id": "perk_row_2",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.28,
+    0.88,
+    0.35
+   ],
+   "sprite": "Shared/row_cream.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_medal_2",
+   "kind": "image",
+   "rect": [
+    0.16,
+    0.29,
+    0.29,
+    0.345
+   ],
+   "sprite": "Vip/icon_crown_medal.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_text_2",
+   "kind": "text",
+   "rect": [
+    0.33,
+    0.29,
+    0.84,
+    0.34
+   ],
+   "sprite": "",
+   "text": "Daily coin bonus",
+   "size": 0.048,
+   "face": "#07195F",
+   "outline": "",
+   "align": "left"
+  },
+  {
+   "id": "perk_row_3",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.19,
+    0.88,
+    0.26
+   ],
+   "sprite": "Shared/row_cream.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_medal_3",
+   "kind": "image",
+   "rect": [
+    0.16,
+    0.2,
+    0.29,
+    0.255
+   ],
+   "sprite": "Vip/icon_crown_medal.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_text_3",
+   "kind": "text",
+   "rect": [
+    0.33,
+    0.2,
+    0.85,
+    0.25
+   ],
+   "sprite": "",
+   "text": "Exclusive puzzles",
+   "size": 0.047,
+   "face": "#07195F",
+   "outline": "",
+   "align": "left"
+  },
+  {
+   "id": "perk_row_4",
+   "kind": "image",
+   "rect": [
+    0.12,
+    0.1,
+    0.88,
+    0.17
+   ],
+   "sprite": "Shared/row_cream.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_medal_4",
+   "kind": "image",
+   "rect": [
+    0.16,
+    0.11,
+    0.29,
+    0.165
+   ],
+   "sprite": "Vip/icon_crown_medal.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "perk_text_4",
+   "kind": "text",
+   "rect": [
+    0.33,
+    0.11,
+    0.81,
+    0.16
+   ],
+   "sprite": "",
+   "text": "VIP badge",
+   "size": 0.052,
+   "face": "#07195F",
+   "outline": "",
+   "align": "left"
+  },
+  {
+   "id": "cta",
+   "kind": "image",
+   "rect": [
+    0.13,
+    0.01,
+    0.87,
+    0.09
+   ],
+   "sprite": "Shared/btn_green_big.png",
+   "text": "",
+   "size": 0,
+   "face": "",
+   "outline": "",
+   "align": ""
+  },
+  {
+   "id": "cta_text",
+   "kind": "text",
+   "rect": [
+    0.2,
+    0.025,
+    0.8,
+    0.078
+   ],
+   "sprite": "",
+   "text": "Become VIP",
+   "size": 0.073,
+   "face": "#FFFFFF",
+   "outline": "#07500B",
+   "align": "center"
+  }
+ ]
+}

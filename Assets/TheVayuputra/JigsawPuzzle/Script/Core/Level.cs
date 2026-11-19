@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using TheVayuputra.Core;
 
 namespace JigsawPuzzleGame
@@ -17,7 +18,9 @@ namespace JigsawPuzzleGame
         [Header("Image Source")]
         public bool useWebImage;
 
-        public Sprite sourceImage;
+        [FormerlySerializedAs("sourceImage")]
+        [Tooltip("Single canonical image used by both the level thumbnail and the gameplay puzzle.")]
+        public Sprite levelImage;
 
         public string imageUrl;
 
@@ -37,7 +40,7 @@ namespace JigsawPuzzleGame
         {
             if (useWebImage)
             {
-                sourceImage = null;
+                levelImage = null;
             }
             else
             {
@@ -127,7 +130,7 @@ namespace JigsawPuzzleGame
         public Sprite GetSourceImage()
         {
             if (!useWebImage)
-                return sourceImage;
+                return levelImage;
 
             return downloadedSourceImage;
         }

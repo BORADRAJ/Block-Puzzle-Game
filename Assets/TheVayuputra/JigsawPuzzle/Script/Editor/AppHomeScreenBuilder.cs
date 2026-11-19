@@ -820,6 +820,7 @@ namespace JigsawPuzzleGame.EditorTools
                 "Save coins in the piggy bank. The economy hook-up comes later.",
                 "Got it", theme, round);
             GameObject settings = CreateSettingsPopup(overlayT.gameObject, theme, round, circle);
+            ThemedPopupsBuilder.Apply(overlayT);
 
             AppPopupHost host = root.GetComponent<AppPopupHost>() ?? root.GetComponentInChildren<AppPopupHost>(true);
             if (host == null)
@@ -837,6 +838,9 @@ namespace JigsawPuzzleGame.EditorTools
             SetPopupEntry(list, 6, AppPopupId.Challenge, challengePopup);
             SetPopupEntry(list, 7, AppPopupId.PiggyBank, piggyPopup);
             so.ApplyModifiedPropertiesWithoutUndo();
+            Transform spin = overlayT.Find("LuckySpinPopup");
+            if (spin != null)
+                ThemedPopupsBuilder.RegisterPopup(host, AppPopupId.LuckySpin, spin.gameObject);
         }
 
         private static void SetPopupEntry(SerializedProperty list, int index, AppPopupId id, GameObject root)

@@ -20,7 +20,7 @@ namespace JigsawPuzzleGame.AppUI
 
         private void Awake()
         {
-            Bind(settingsButton, () => OpenPopup(AppPopupId.Settings));
+            Bind(settingsButton, SettingsPopupController.Show);
             Bind(offersButton, () => OpenPopup(AppPopupId.Offers));
             Bind(noAdsButton, () => OpenPopup(AppPopupId.NoAds));
             Bind(vipButton, () => OpenPopup(AppPopupId.Vip));
@@ -28,7 +28,7 @@ namespace JigsawPuzzleGame.AppUI
             Bind(challengeButton, () => OpenPopup(AppPopupId.Challenge));
             Bind(piggyBankButton, () => OpenPopup(AppPopupId.PiggyBank));
             if (currencyBar != null && currencyBar.AddButton != null)
-                Bind(currencyBar.AddButton, () => AppNavigator.Instance?.GoTo(AppScreenId.Shop));
+                Bind(currencyBar.AddButton, () => OpenPopup(AppPopupId.CoinPacks)); // Shop popup (coin packs)
         }
 
         private void OnEnable()

@@ -11,6 +11,9 @@ namespace JigsawPuzzleGame.AppUI
         [SerializeField] private bool applyLeft = true;
         [SerializeField] private bool applyRight = true;
 
+        // Screen.safeArea must lie inside the screen. Allow one pixel of rounding.
+        private const float PixelTolerance = 1f;
+
         private RectTransform rectTransform;
         private Rect lastSafeArea;
         private Vector2Int lastScreenSize;
@@ -45,7 +48,24 @@ namespace JigsawPuzzleGame.AppUI
             if (safe.width < 2f || safe.height < 2f)
                 safe = new Rect(0f, 0f, screenW, screenH);
 
-            lastSafeArea = safe;
+            // In the Editor (not playing), Screen.safeArea can describe the Device
+            // Simulator while Screen.width/height describe another view. Dividing one
+            // by the other gives anchors above 1 and pushes the UI off screen.
+            // The same happens in the Game view while a Simulator window is open.
+            // Never apply such a pair: use the full screen until a consistent one arrives.
+            bool consistent =
+                safe.xMin >= -PixelTolerance &&
+                safe.yMin >= -PixelTolerance &&
+                safe.xMax <= screenW + PixelTolerance &&
+                safe.yMax <= screenH + PixelTolerance;
+
+            if (!consistent)
+            {
+                SetAnchors(Vector2.zero, Vector2.one);
+                return;
+            }
+
+            lastSafeArea = Screen.safeArea;
             lastScreenSize = new Vector2Int((int)screenW, (int)screenH);
 
             Vector2 min = safe.position;
@@ -63,10 +83,26 @@ namespace JigsawPuzzleGame.AppUI
             if (float.IsNaN(min.x) || float.IsNaN(min.y) || float.IsNaN(max.x) || float.IsNaN(max.y))
                 return;
 
-            rectTransform.anchorMin = min;
-            rectTransform.anchorMax = max;
-            rectTransform.offsetMin = Vector2.zero;
-            rectTransform.offsetMax = Vector2.zero;
+            min.x = Mathf.Clamp01(min.x);
+            min.y = Mathf.Clamp01(min.y);
+            max.x = Mathf.Clamp01(max.x);
+            max.y = Mathf.Clamp01(max.y);
+
+            SetAnchors(min, max);
+        }
+
+        // Only writes values that actually changed, so the scene is not marked
+        // dirty in Edit mode when nothing moved.
+        private void SetAnchors(Vector2 min, Vector2 max)
+        {
+            if (rectTransform.anchorMin != min)
+                rectTransform.anchorMin = min;
+            if (rectTransform.anchorMax != max)
+                rectTransform.anchorMax = max;
+            if (rectTransform.offsetMin != Vector2.zero)
+                rectTransform.offsetMin = Vector2.zero;
+            if (rectTransform.offsetMax != Vector2.zero)
+                rectTransform.offsetMax = Vector2.zero;
         }
     }
 }

@@ -58,7 +58,7 @@ namespace JigsawPuzzleGame.Editor
 
                 Level level = ScriptableObject.CreateInstance<Level>();
 
-                level.sourceImage = sprite;
+                level.levelImage = sprite;
 
                 AssignDifficultyAndGrid(level, levelIndex);
                 maxGridX = Mathf.Max(maxGridX, level.gridSizeX);

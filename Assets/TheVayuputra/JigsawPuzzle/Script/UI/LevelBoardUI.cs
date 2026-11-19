@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
 using System.Collections;
+using TMPro;
 
 namespace JigsawPuzzleGame
 {
@@ -11,6 +12,8 @@ namespace JigsawPuzzleGame
         [Header("References")]
         [SerializeField] private RectTransform pieceParent;
         [SerializeField] private LevelPieceUI piecePrefab;
+        [Tooltip("Optional. Shows the name of the collection currently on the board.")]
+        [SerializeField] private TMP_Text titleLabel;
 
         private readonly List<LevelPieceUI> pieceSlots = new List<LevelPieceUI>();
 
@@ -111,6 +114,7 @@ namespace JigsawPuzzleGame
             activeCollectionStartLevel = collectionStartLevel;
 
             maxPieces = GetMaxPieceCount(activeCollection);
+            UpdateTitle();
 
             Texture texture = activeCollection.collectionImage.texture;
 
@@ -119,6 +123,52 @@ namespace JigsawPuzzleGame
             CalculateCellSize();
 
             RecreateSlots(maxPieces, texture, uvRects, collectionStartLevel);
+        }
+
+        static TMPro.TMP_FontAsset UiKitFont() => JigsawPuzzleGame.AppUI.UiKit.Font;
+
+        // Uses the collection's own display name when it has one, otherwise "Chapter N".
+        void UpdateTitle()
+        {
+            if (titleLabel == null || activeCollection == null)
+                return;
+
+            if (UiKitFont() != null)
+                titleLabel.font = UiKitFont();
+            titleLabel.fontStyle = TMPro.FontStyles.Bold;
+            titleLabel.outlineWidth = 0.22f;
+            titleLabel.outlineColor = new Color32(16, 80, 160, 255);
+            titleLabel.fontMaterial.SetFloat(TMPro.ShaderUtilities.ID_FaceDilate, 0.14f);
+            titleLabel.color = Color.white;
+
+            if (!string.IsNullOrWhiteSpace(activeCollection.displayName))
+            {
+                titleLabel.text = activeCollection.displayName.Trim();
+                return;
+            }
+
+            int index = LevelManager.Instance != null && LevelManager.Instance.levelCollections != null
+                ? LevelManager.Instance.levelCollections.IndexOf(activeCollection)
+                : -1;
+            titleLabel.text = "Chapter " + (index >= 0 ? index + 1 : 1);
+        }
+
+        // Anchors a tile to its grid cell as a fraction of the board, so the grid
+        // follows the board on every screen size instead of keeping the pixel
+        // size it had when it was built.
+        void FitToGridCell(RectTransform rect, int index)
+        {
+            int gridX = Mathf.Max(1, activeCollection.gridSizeX);
+            int gridY = Mathf.Max(1, activeCollection.gridSizeY);
+
+            int row = index / gridX;
+            int col = index % gridX;
+
+            rect.anchorMin = new Vector2((float)col / gridX, 1f - (float)(row + 1) / gridY);
+            rect.anchorMax = new Vector2((float)(col + 1) / gridX, 1f - (float)row / gridY);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
         }
 
         void CalculateCellSize()
@@ -163,6 +213,7 @@ namespace JigsawPuzzleGame
                 bool revealed = levelNo < currentLevel;
 
                 pieceSlots[i].SetRevealed(revealed);
+                pieceSlots[i].SetStateVisual(currentLevel);
             }
         }
 
@@ -237,8 +288,7 @@ namespace JigsawPuzzleGame
 
                 RectTransform rect = slot.GetComponent<RectTransform>();
 
-                rect.sizeDelta = cellSize;
-                rect.anchoredPosition = GetGridPosition(i);
+                FitToGridCell(rect, i);
 
                 pieceSlots.Add(slot);
             }

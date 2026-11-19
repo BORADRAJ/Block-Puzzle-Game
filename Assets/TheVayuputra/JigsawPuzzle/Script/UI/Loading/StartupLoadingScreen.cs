@@ -1,0 +1,280 @@
+using System;
+using DG.Tweening;
+using JigsawPuzzleGame.AppUI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace JigsawPuzzleGame
+{
+    /// <summary>
+    /// App-launch screen: sunny garden scene, wooden logo, native-ad slot at the top, "Loading..." with an
+    /// orange-framed purple bar, then the Play button. After Play it keeps the same scene and shows tips while
+    /// the home screen loads (as in the reference flow).
+    /// </summary>
+    public sealed class StartupLoadingScreen : LoadingPresentation
+    {
+        private RectTransform adArea;
+        private RectTransform spinner;
+        private RectTransform logoBox;
+        private RectTransform logoArt;
+        private RectTransform messageBox;
+        private RectTransform hintBox;
+        private RectTransform startBox;
+        private CanvasGroup startGroup;
+        private Button startButton;
+        private Image startGlow;
+        private RectTransform sparkleLayer;
+        private Action startAction;
+        private Tween startPulse;
+        private Tween layoutTween;
+        private bool entered;
+
+        public override RectTransform AdArea => adArea;
+        public override bool IsStartButtonVisible => startGroup != null && startGroup.gameObject.activeSelf;
+        protected override bool ShowTipOnEnter => false;
+        protected override float TipInterval => 3.2f;
+
+        protected override void BuildBackground(RectTransform full)
+        {
+            Cover("Background", full, Art("Startup/startup_bg"), new Color32(120, 200, 255, 255), new Color32(110, 200, 90, 255));
+        }
+
+        protected override void BuildContent(RectTransform safe)
+        {
+            // Native-ad slot. The SDK draws the ad over this band; the panel and spinner show while it loads.
+            adArea = UiKit.NewRect("AdArea", safe);
+            Sprite panel = UiKit.Rounded("loading_startup_adpanel", 128, 28, new Color32(255, 255, 255, 235),
+                new Color32(246, 240, 255, 235), new Color32(255, 255, 255, 255), 3, false);
+            Image adPanel = UiKit.MakeImage("AdBackdrop", adArea, panel, Color.white);
+            UiKit.Stretch(adPanel.rectTransform);
+            spinner = UiKit.NewRect("Spinner", adArea);
+            UiKit.Place(spinner, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f));
+            Image ring = UiKit.MakeImage("Ring", spinner, UiKit.SpinnerRing(), new Color32(140, 80, 220, 255));
+            UiKit.Stretch(ring.rectTransform);
+
+            // Logo with twinkles around it.
+            logoBox = UiKit.NewRect("Logo", safe);
+            logoArt = Picture("Art", logoBox, Art("Startup/logo_wood"), Color.white).rectTransform;
+            UiKit.Stretch(logoArt);
+            if (Art("Startup/logo_wood") == null)
+            {
+                logoArt.GetComponent<Image>().enabled = false;
+                TextMeshProUGUI title = Label("Title", logoArt, 120f, 60f, new Color32(255, 214, 60, 255), new Color32(110, 50, 10, 255), 0.25f);
+                title.text = "Picture Puzzle\n<size=60%>Solitaire Jigsaw</size>";
+            }
+
+            sparkleLayer = UiKit.NewRect("Sparkles", logoBox);
+            UiKit.Stretch(sparkleLayer);
+            Sprite sparkle = Art("Startup/sparkle") ?? UiKit.SoftCircle();
+            Vector2[] spots = { new Vector2(0.08f, 0.78f), new Vector2(0.93f, 0.66f), new Vector2(0.2f, 0.12f), new Vector2(0.84f, 0.16f) };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                Image s = UiKit.MakeImage("Sparkle" + i, sparkleLayer, sparkle, Color.white);
+                s.preserveAspect = true;
+                UiKit.Place(s.rectTransform, spots[i], Vector2.zero, new Vector2(i % 2 == 0 ? 90f : 64f, i % 2 == 0 ? 90f : 64f));
+            }
+
+            messageBox = UiKit.NewRect("Message", safe);
+            MessageText = Label("Text", messageBox, 104f, 56f, Color.white, new Color32(28, 40, 110, 255), 0.3f);
+
+            hintBox = UiKit.NewRect("Hint", safe);
+            HintGroup = hintBox.gameObject.AddComponent<CanvasGroup>();
+            // Soft purple pill so the tip stays readable over the busy garden scene.
+            Sprite pill = UiKit.Rounded("loading_startup_tip", 96, 46, new Color32(110, 50, 180, 170),
+                new Color32(80, 30, 150, 170), new Color32(255, 255, 255, 90), 3, false);
+            Image backing = UiKit.MakeImage("Backing", hintBox, pill, Color.white);
+            backing.type = Image.Type.Sliced;
+            backing.pixelsPerUnitMultiplier = 1.4f;
+            backing.rectTransform.anchorMin = new Vector2(-0.02f, -0.05f);
+            backing.rectTransform.anchorMax = new Vector2(1.02f, 1.05f);
+            backing.rectTransform.offsetMin = backing.rectTransform.offsetMax = Vector2.zero;
+            HintText = Label("Text", hintBox, 44f, 28f, Color.white, new Color32(60, 30, 110, 255), 0.2f);
+            HintText.rectTransform.anchorMin = new Vector2(0.04f, 0f);
+            HintText.rectTransform.anchorMax = new Vector2(0.96f, 1f);
+
+            BuildBar(safe, "Startup/bar_frame_orange", "Startup/bar_fill_purple",
+                new Color32(255, 196, 70, 255), new Color32(214, 120, 20, 255),
+                new Color32(190, 110, 255, 255), new Color32(120, 50, 210, 255),
+                0.035f, 0.2f, Color.white, new Color32(70, 20, 120, 255));
+
+            BuildStartButton(safe);
+
+            TextMeshProUGUI version = Label("Version", safe, 44f, 26f, Color.white, new Color32(30, 30, 30, 255), 0.3f);
+            version.alignment = TextAlignmentOptions.BottomLeft;
+            version.rectTransform.anchorMin = new Vector2(0.04f, 0.012f);
+            version.rectTransform.anchorMax = new Vector2(0.5f, 0.05f);
+            version.text = "Vr:" + Application.version;
+        }
+
+        private void BuildStartButton(RectTransform safe)
+        {
+            startBox = UiKit.NewRect("PlayButton", safe);
+            startGroup = startBox.gameObject.AddComponent<CanvasGroup>();
+
+            startGlow = UiKit.MakeImage("Glow", startBox, UiKit.SoftCircle(), new Color(1f, 1f, 0.7f, 0.5f));
+            startGlow.rectTransform.anchorMin = new Vector2(-0.1f, -0.4f);
+            startGlow.rectTransform.anchorMax = new Vector2(1.1f, 1.4f);
+            startGlow.rectTransform.offsetMin = startGlow.rectTransform.offsetMax = Vector2.zero;
+
+            Sprite fallback = UiKit.Rounded("loading_play", 128, 60, new Color32(130, 230, 60, 255),
+                new Color32(40, 160, 30, 255), new Color32(255, 255, 255, 255), 6, true);
+            Image button = MakeSliced("Button", startBox, SlicedArt("Startup/btn_play"), fallback);
+            button.raycastTarget = true;
+            UiKit.Stretch(button.rectTransform);
+            startButton = button.gameObject.AddComponent<Button>();
+            startButton.targetGraphic = button;
+            startButton.transition = Selectable.Transition.None;
+            startButton.onClick.AddListener(OnStartPressed);
+
+            Sprite iconSprite = Art("Startup/icon_play");
+            if (iconSprite != null)
+            {
+                Image icon = UiKit.MakeImage("Icon", button.transform, iconSprite, Color.white);
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = new Vector2(0.16f, 0.2f);
+                icon.rectTransform.anchorMax = new Vector2(0.36f, 0.8f);
+                icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
+            }
+
+            TextMeshProUGUI label = Label("Label", button.transform, 110f, 60f, Color.white, new Color32(24, 100, 14, 255), 0.25f);
+            label.rectTransform.anchorMin = new Vector2(iconSprite != null ? 0.36f : 0.08f, 0.1f);
+            label.rectTransform.anchorMax = new Vector2(0.9f, 0.92f);
+            label.text = "Play";
+
+            startGroup.gameObject.SetActive(false);
+        }
+
+        public override void ApplyLayout(bool withAdArea)
+        {
+            Vector2 logoMin = withAdArea ? new Vector2(0.1f, 0.31f) : new Vector2(0.07f, 0.44f);
+            Vector2 logoMax = withAdArea ? new Vector2(0.9f, 0.6f) : new Vector2(0.93f, 0.8f);
+            adArea.gameObject.SetActive(withAdArea);
+            UiKit.Box(adArea, 0.0f, 0.63f, 1.0f, 0.965f);
+
+            // While visible (ad failed, or Play tapped) the logo glides to its new place instead of jumping.
+            layoutTween?.Kill();
+            if (entered)
+            {
+                Vector2 fromMin = logoBox.anchorMin, fromMax = logoBox.anchorMax;
+                layoutTween = DOTween.To(() => 0f, t =>
+                {
+                    logoBox.anchorMin = Vector2.Lerp(fromMin, logoMin, t);
+                    logoBox.anchorMax = Vector2.Lerp(fromMax, logoMax, t);
+                }, 1f, 0.45f).SetEase(Ease.InOutCubic).SetUpdate(true);
+            }
+            else
+            {
+                logoBox.anchorMin = logoMin;
+                logoBox.anchorMax = logoMax;
+            }
+            logoBox.offsetMin = logoBox.offsetMax = Vector2.zero;
+
+            UiKit.Box(messageBox, 0.08f, 0.205f, 0.92f, 0.27f);
+            UiKit.Box(hintBox, 0.06f, 0.158f, 0.94f, 0.205f);
+            UiKit.Box(BarRect, 0.09f, 0.095f, 0.91f, 0.152f);
+            UiKit.Box(startBox, 0.21f, 0.1f, 0.79f, 0.2f);
+        }
+
+        protected override void StartAmbient()
+        {
+            Track(spinner.DOLocalRotate(new Vector3(0f, 0f, -360f), 1.1f, RotateMode.FastBeyond360).SetEase(Ease.Linear).SetLoops(-1));
+            Breathe(logoArt, 1.03f, 1.7f);
+            for (int i = 0; i < sparkleLayer.childCount; i++)
+                Twinkle(sparkleLayer.GetChild(i).GetComponent<Image>(), 1.4f, i * 0.45f);
+            AnimateBarShine();
+        }
+
+        protected override void PlayEntrance()
+        {
+            PopIn(logoBox, 0.05f, 0.8f);
+        }
+
+        public override void Enter(LoadingKind kind, bool withAdArea)
+        {
+            entered = false;
+            base.Enter(kind, withAdArea);
+            entered = true;
+        }
+
+        public override void Exit()
+        {
+            entered = false;
+            layoutTween?.Kill();
+            startPulse?.Kill();
+            base.Exit();
+        }
+
+        // ------------------------------------------------------------------ Play button
+
+        public override void ShowStartButton(Action onClick)
+        {
+            startAction = onClick;
+            spinner.gameObject.SetActive(false);
+            startGroup.gameObject.SetActive(true);
+            startGroup.alpha = 0f;
+            startGroup.interactable = true;
+            startGroup.blocksRaycasts = true;
+            startButton.interactable = true;
+            Track(startGroup.DOFade(1f, 0.3f));
+
+            // The bar and "Loading" line make way for the button.
+            Track(BarGroup.DOFade(0f, 0.2f).OnComplete(() => BarGroup.gameObject.SetActive(false)));
+            MessageText.gameObject.SetActive(false);
+
+            startBox.localScale = Vector3.one * 0.6f;
+            Track(startBox.DOScale(1f, 0.45f).SetEase(Ease.OutBack).OnComplete(StartPulse));
+        }
+
+        public override void HideStartButton(bool instant)
+        {
+            startPulse?.Kill();
+            startBox.localScale = Vector3.one;
+            startGroup.interactable = false;
+            startGroup.blocksRaycasts = false;
+            startGroup.alpha = 0f;
+            startGroup.gameObject.SetActive(false);
+            MessageText.gameObject.SetActive(true);
+            spinner.gameObject.SetActive(true);
+            BarGroup.gameObject.SetActive(true);
+            BarGroup.alpha = 1f;
+        }
+
+        private void StartPulse()
+        {
+            startPulse?.Kill();
+            Sequence pulse = DOTween.Sequence().SetUpdate(true).SetLoops(-1);
+            pulse.Append(startBox.DOScale(1.06f, 0.7f).SetEase(Ease.InOutSine));
+            pulse.Join(startGlow.DOFade(0.9f, 0.7f).SetEase(Ease.InOutSine));
+            pulse.Append(startBox.DOScale(1f, 0.7f).SetEase(Ease.InOutSine));
+            pulse.Join(startGlow.DOFade(0.3f, 0.7f).SetEase(Ease.InOutSine));
+            startPulse = pulse;
+        }
+
+        private void OnStartPressed()
+        {
+            Action action = startAction;
+            if (action == null)
+                return;
+
+            // One tap only: further taps are ignored until the button is shown again.
+            startAction = null;
+            startButton.interactable = false;
+            startPulse?.Kill();
+            startBox.localScale = Vector3.one;
+            startBox.DOPunchScale(new Vector3(-0.12f, -0.12f, 0f), 0.22f, 8, 0.6f).SetUpdate(true).OnComplete(() =>
+            {
+                startGroup.interactable = false;
+                startGroup.DOFade(0f, 0.18f).SetUpdate(true).OnComplete(() =>
+                {
+                    startGroup.gameObject.SetActive(false);
+                    MessageText.gameObject.SetActive(true);
+                    BarGroup.gameObject.SetActive(true);
+                    BarGroup.alpha = 0f;
+                    BarGroup.DOFade(1f, 0.25f).SetUpdate(true);
+                    action();
+                });
+            });
+        }
+    }
+}

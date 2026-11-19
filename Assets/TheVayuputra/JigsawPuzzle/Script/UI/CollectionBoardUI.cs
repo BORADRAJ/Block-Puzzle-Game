@@ -20,56 +20,71 @@ namespace JigsawPuzzleGame
 
         public void SpawnCollectionPieces()
         {
-            List<LevelCollection> collections = LevelManager.Instance.levelCollections;
+            List<LevelCollection> collections = GetCollections();
+            if (collections == null || pieceParent == null || piecePrefab == null)
+                return;
 
-            pieceParent.DetachChildren();
+            for (int i = pieceParent.childCount - 1; i >= 0; i--)
+                Destroy(pieceParent.GetChild(i).gameObject);
+
             pieceSlots.Clear();
 
             for (int i = 0; i < collections.Count; i++)
             {
                 LevelCollection collection = collections[i];
+                if (collection == null)
+                    continue;
 
                 CollectionPieceUI slot = Instantiate(piecePrefab, pieceParent);
-
-                slot.Setup(i + 1, collection.collectionImage.texture);
-
+                Texture texture = collection.collectionImage != null ? collection.collectionImage.texture : null;
+                slot.Setup(i + 1, texture);
                 pieceSlots.Add(slot);
             }
         }
 
         public void UpdateCollection(int currentLevel)
         {
-            List<LevelCollection> collections = LevelManager.Instance.levelCollections;
+            List<LevelCollection> collections = GetCollections();
+            if (collections == null)
+                return;
+
+            if (pieceSlots.Count == 0)
+                SpawnCollectionPieces();
 
             int collectionStartLevel = 1;
+            int slotIndex = 0;
 
             for (int i = 0; i < collections.Count; i++)
             {
                 LevelCollection collection = collections[i];
+                if (collection == null)
+                    continue;
 
                 int levelCount = collection.levels != null ? collection.levels.Count : 0;
-
-                int collectionEndLevel = collectionStartLevel + levelCount - 1;
+                int collectionEndLevel = collectionStartLevel + Mathf.Max(levelCount, 1) - 1;
 
                 CollectionPieceUI.CollectionState state;
-
                 if (currentLevel > collectionEndLevel)
-                {
                     state = CollectionPieceUI.CollectionState.Completed;
-                }
                 else if (currentLevel >= collectionStartLevel && currentLevel <= collectionEndLevel)
-                {
                     state = CollectionPieceUI.CollectionState.Running;
-                }
                 else
-                {
                     state = CollectionPieceUI.CollectionState.Locked;
-                }
 
-                pieceSlots[i].SetState(state);
+                if (slotIndex < pieceSlots.Count && pieceSlots[slotIndex] != null)
+                    pieceSlots[slotIndex].SetState(state);
 
-                collectionStartLevel += levelCount;
+                slotIndex++;
+                collectionStartLevel += Mathf.Max(levelCount, 1);
             }
+        }
+
+        private static List<LevelCollection> GetCollections()
+        {
+            if (LevelManager.Instance == null)
+                return null;
+
+            return LevelManager.Instance.levelCollections;
         }
     }
 }

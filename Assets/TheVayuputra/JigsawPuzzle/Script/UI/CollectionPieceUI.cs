@@ -26,7 +26,8 @@ namespace JigsawPuzzleGame
         public void Setup(int collectionNo, Texture texture)
         {
             this.collectionNo = collectionNo;
-            revealedImage.texture = texture;
+            if (revealedImage != null)
+                revealedImage.texture = texture;
 
             if (playButton != null)
             {
@@ -54,25 +55,24 @@ namespace JigsawPuzzleGame
             switch (state)
             {
                 case CollectionState.Running:
-                    maskObject.SetActive(true);
-                    lockOverlay.SetActive(false);
-                    runningHighlight.SetActive(true);
-                    playButton.interactable = true;
+                    if (maskObject != null) maskObject.SetActive(true);
+                    if (lockOverlay != null) lockOverlay.SetActive(false);
+                    if (runningHighlight != null) runningHighlight.SetActive(true);
+                    if (playButton != null) playButton.interactable = true;
                     break;
 
                 case CollectionState.Completed:
-
-                    maskObject.SetActive(true);
-                    lockOverlay.SetActive(false);
-                    runningHighlight.SetActive(false);
-                    playButton.interactable = false;
+                    if (maskObject != null) maskObject.SetActive(true);
+                    if (lockOverlay != null) lockOverlay.SetActive(false);
+                    if (runningHighlight != null) runningHighlight.SetActive(false);
+                    if (playButton != null) playButton.interactable = false;
                     break;
 
                 case CollectionState.Locked:
-                    maskObject.SetActive(false);
-                    lockOverlay.SetActive(true);
-                    runningHighlight.SetActive(false);
-                    playButton.interactable = false;
+                    if (maskObject != null) maskObject.SetActive(false);
+                    if (lockOverlay != null) lockOverlay.SetActive(true);
+                    if (runningHighlight != null) runningHighlight.SetActive(false);
+                    if (playButton != null) playButton.interactable = false;
                     break;
             }
         }
