@@ -27,8 +27,11 @@ namespace JigsawPuzzleGame.AppUI
             Bind(dailyTaskButton, () => OpenPopup(AppPopupId.DailyReward));
             Bind(challengeButton, () => OpenPopup(AppPopupId.Challenge));
             Bind(piggyBankButton, () => OpenPopup(AppPopupId.PiggyBank));
-            if (currencyBar != null && currencyBar.AddButton != null)
-                Bind(currencyBar.AddButton, () => OpenPopup(AppPopupId.CoinPacks)); // Shop popup (coin packs)
+            if (currencyBar != null)
+            {
+                Bind(currencyBar.AddButton, AppNavigator.OpenShop); // "+" -> the shared Shop popup
+                currencyBar.BindTap(AppNavigator.OpenShop);         // tapping the coin label opens it too
+            }
         }
 
         private void OnEnable()

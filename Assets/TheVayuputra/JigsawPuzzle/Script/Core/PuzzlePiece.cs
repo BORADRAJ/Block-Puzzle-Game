@@ -138,7 +138,9 @@ namespace JigsawPuzzleGame
                 return;
             }
 
-            spriteRenderer.sortingOrder = isDragged ? dragSortingOrder : defaultSortingOrder;
+            // Above the board frame (12) while lifted, and drawn above the play-screen HUD so it is never clipped.
+            spriteRenderer.sortingOrder = isDragged ? Mathf.Max(dragSortingOrder, 20) : defaultSortingOrder;
+            DraggedPieceLayer.Set(this, isDragged);
         }
     }
 }

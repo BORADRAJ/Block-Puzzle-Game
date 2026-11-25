@@ -17,10 +17,13 @@ public class TabManager : MonoBehaviour
     public int CurreIndex;
     public int SelectedPanelIndex;
 
+    private const int ShopIndex = 0;
     private const int HomeIndex = 2;
-    // How far the selected tab rises, in canvas units (not screen pixels).
-    private const float SelectedLift = 50f;
-    private const float SelectedScale = 1.3f;
+    // How far the selected tab's icon rises into the purple tile, in canvas units (not screen pixels).
+    private const float SelectedLift = 24f;
+    private const float SelectedScale = 1f;
+    // Localised label keys shown under the selected tab's icon (Shop, Rank, Home, Team, Events).
+    private static readonly string[] LabelKeys = { "shop", "rank", "home", "team", "events" };
     private const float MoverDuration = 0.3f;
     private const float TabDuration = 0.32f;
 
@@ -38,6 +41,35 @@ public class TabManager : MonoBehaviour
             home.anchoredPosition = RestingPosition(HomeIndex) + new Vector2(0f, SelectedLift);
             home.localScale = Vector3.one * SelectedScale;
         }
+        ShowLabels(HomeIndex);
+        JigsawPuzzleGame.LanguageManager.Changed += RefreshLabels;
+    }
+
+    private void OnDestroy()
+    {
+        JigsawPuzzleGame.LanguageManager.Changed -= RefreshLabels;
+    }
+
+    private void RefreshLabels()
+    {
+        ShowLabels(SelectedPanelIndex);
+    }
+
+    /// <summary>Only the selected tab shows its name, inside the purple tile under the icon.</summary>
+    private void ShowLabels(int selected)
+    {
+        for (int i = 0; i < AllObject.Count; i++)
+        {
+            if (AllObject[i] == null)
+                continue;
+            Transform plate = AllObject[i].transform.Find("LabelPlate");
+            if (plate == null)
+                continue;
+            plate.gameObject.SetActive(i == selected);
+            TMPro.TextMeshProUGUI label = plate.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+            if (label != null && i < LabelKeys.Length)
+                label.text = JigsawPuzzleGame.LanguageManager.T(LabelKeys[i]);
+        }
     }
 
     public void ClickButton(int panelIndex)
@@ -48,11 +80,20 @@ public class TabManager : MonoBehaviour
             return;
         }
 
+        // The Shop tab opens the same Shop popup as the coin label / "+" button (one shared shop UI).
+        if (panelIndex == ShopIndex && JigsawPuzzleGame.AppUI.AppNavigator.Instance != null)
+        {
+            JigsawPuzzleGame.AppUI.AppNavigator.OpenShop();
+            return;
+        }
+
         // Tapping the tab that is already open must not hide its panel.
         if (SelectedPanelIndex == panelIndex)
         {
             return;
         }
+
+        JigsawPuzzleGame.UIAudioManager.PlayNavigate();
 
         for (int i = 0; i < AllPanel.Count; i++)
         {
@@ -114,6 +155,7 @@ public class TabManager : MonoBehaviour
 
         target.DOAnchorPosY(RestingPosition(panelIndex).y + SelectedLift, TabDuration);
         target.DOScale(SelectedScale, TabDuration);
+        ShowLabels(panelIndex);
     }
 
     public void ResetObjectPosition()

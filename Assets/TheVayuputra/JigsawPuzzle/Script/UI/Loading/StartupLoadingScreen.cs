@@ -76,7 +76,9 @@ namespace JigsawPuzzleGame
             }
 
             messageBox = UiKit.NewRect("Message", safe);
-            MessageText = Label("Text", messageBox, 104f, 56f, Color.white, new Color32(28, 40, 110, 255), 0.3f);
+            MessageText = Label("Text", messageBox, 100f, 56f, Color.white, new Color32(28, 40, 110, 255), 0.3f);
+            // Chunky white title with a navy outline and drop shadow, as in the startup reference.
+            Style(MessageText, Color.white, new Color32(30, 42, 112, 255), 0.4f, new Color32(20, 28, 80, 235), 1f, 0f, 0.08f);
 
             hintBox = UiKit.NewRect("Hint", safe);
             HintGroup = hintBox.gameObject.AddComponent<CanvasGroup>();
@@ -89,14 +91,19 @@ namespace JigsawPuzzleGame
             backing.rectTransform.anchorMin = new Vector2(-0.02f, -0.05f);
             backing.rectTransform.anchorMax = new Vector2(1.02f, 1.05f);
             backing.rectTransform.offsetMin = backing.rectTransform.offsetMax = Vector2.zero;
-            HintText = Label("Text", hintBox, 44f, 28f, Color.white, new Color32(60, 30, 110, 255), 0.2f);
+            HintText = Label("Text", hintBox, 44f, 28f, Color.white, new Color32(60, 30, 110, 255), 0.18f);
             HintText.rectTransform.anchorMin = new Vector2(0.04f, 0f);
             HintText.rectTransform.anchorMax = new Vector2(0.96f, 1f);
 
-            BuildBar(safe, "Startup/bar_frame_orange", "Startup/bar_fill_purple",
-                new Color32(255, 196, 70, 255), new Color32(214, 120, 20, 255),
-                new Color32(190, 110, 255, 255), new Color32(120, 50, 210, 255),
-                0.035f, 0.2f, Color.white, new Color32(70, 20, 120, 255));
+            // Orange frame cropped to 886x107; its dark track spans x 3.4%-96.6%, y 23.4%-80.4%.
+            Sprite frame = SlicedArt("Startup/bar_frame_orange") ?? UiKit.Rounded("loading_frame_orange", 96, 46,
+                new Color32(255, 196, 70, 255), new Color32(214, 120, 20, 255), new Color32(255, 255, 255, 255), 5, true);
+            Sprite track = SlicedArt("Startup/bar_frame_orange") == null
+                ? UiKit.Rounded("loading_track_dark", 96, 46, new Color32(52, 40, 36, 255), new Color32(70, 54, 48, 255), new Color32(40, 30, 26, 255), 2, false)
+                : null;
+            BuildBar(safe, frame, track, new Vector4(0.034f, 0.234f, 0.966f, 0.804f), "Startup/bar_fill_purple",
+                new Color32(190, 110, 255, 255), new Color32(120, 50, 210, 255), 886f / 107f,
+                Color.white, new Color32(70, 20, 120, 255), new Color32(40, 10, 80, 200));
 
             BuildStartButton(safe);
 
@@ -132,14 +139,19 @@ namespace JigsawPuzzleGame
             {
                 Image icon = UiKit.MakeImage("Icon", button.transform, iconSprite, Color.white);
                 icon.preserveAspect = true;
-                icon.rectTransform.anchorMin = new Vector2(0.16f, 0.2f);
-                icon.rectTransform.anchorMax = new Vector2(0.36f, 0.8f);
+                // Icon sits on the left cap; the label is centred on the whole button.
+                icon.rectTransform.anchorMin = new Vector2(0.09f, 0.22f);
+                icon.rectTransform.anchorMax = new Vector2(0.25f, 0.78f);
                 icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
             }
 
-            TextMeshProUGUI label = Label("Label", button.transform, 110f, 60f, Color.white, new Color32(24, 100, 14, 255), 0.25f);
-            label.rectTransform.anchorMin = new Vector2(iconSprite != null ? 0.36f : 0.08f, 0.1f);
-            label.rectTransform.anchorMax = new Vector2(0.9f, 0.92f);
+            // White label with the button's own deep green as outline and drop shadow, so it reads as part of it.
+            TextMeshProUGUI label = Label("Label", button.transform, 132f, 70f, Color.white, new Color32(22, 110, 18, 255), 0.4f);
+            Style(label, Color.white, new Color32(20, 104, 16, 255), 0.4f, new Color32(10, 72, 6, 240), 1f, 0f, 0.08f);
+            // Geometry-centred so "Play" sits in the exact middle of the button, horizontally and vertically.
+            label.alignment = TextAlignmentOptions.CenterGeoAligned;
+            label.rectTransform.anchorMin = new Vector2(0.27f, 0.1f);
+            label.rectTransform.anchorMax = new Vector2(0.73f, 0.9f);
             label.text = "Play";
 
             startGroup.gameObject.SetActive(false);
@@ -172,7 +184,7 @@ namespace JigsawPuzzleGame
 
             UiKit.Box(messageBox, 0.08f, 0.205f, 0.92f, 0.27f);
             UiKit.Box(hintBox, 0.06f, 0.158f, 0.94f, 0.205f);
-            UiKit.Box(BarRect, 0.09f, 0.095f, 0.91f, 0.152f);
+            UiKit.Box(BarRect, 0.09f, 0.098f, 0.91f, 0.152f);
             UiKit.Box(startBox, 0.21f, 0.1f, 0.79f, 0.2f);
         }
 

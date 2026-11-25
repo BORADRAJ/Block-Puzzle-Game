@@ -45,6 +45,7 @@ namespace JigsawPuzzleGame
         private bool levelFailed;
         private bool isWaitingForLevelCompletionReward;
         private int rewardedLevelCompletionStage;
+        private int rewardedLevelCompletionWatches; // ads watched this level (stages can be skipped)
         private static readonly float[] RewardedLevelCompletionTargets = { 0.10f, 0.30f, 0.60f, 1.00f };
 
         public void Awake()
@@ -55,6 +56,7 @@ namespace JigsawPuzzleGame
                 return;
             }
             Instance = this;
+            GameplaySession.Enter(); // the play area is open: App Open ads stay away until it closes
         }
         private IEnumerator Start()
         {
@@ -104,6 +106,7 @@ namespace JigsawPuzzleGame
             if (gameplayAds == null)
                 gameplayAds = gameObject.AddComponent<GameplayAds>();
 
+            GameData.Hint.AddListener(OnHintCountChanged, false);
             LevelManager.Instance.OnLevelInit.AddListener(OnLevelInit);
             LevelManager.Instance.OnLevelStart.AddListener(OnLevelStart);
             LevelManager.Instance.OnLevelCompleted.AddListener(OnLevelComplete);
@@ -121,10 +124,14 @@ namespace JigsawPuzzleGame
         private void OnDestroy()
         {
             if (Instance == this)
+            {
                 Instance = null;
+                GameplaySession.Exit();
+            }
 
             if (levelTimer != null)
                 levelTimer.TimeUp -= OnLevelTimeUp;
+            GameData.Hint.RemoveListener(OnHintCountChanged);
 
             if (LevelManager.Instance == null)
                 return;
@@ -157,7 +164,7 @@ namespace JigsawPuzzleGame
         {
             if (playBtnText != null)
                 playBtnText.text = $"Level {GameData.CurrentLevel}";
-            UpdateHintUI(GameData.Hint.Value);
+            UpdateHintUI();
             if (collectionBoardUI != null)
                 collectionBoardUI.UpdateCollection(GameData.CurrentLevel);
 
@@ -165,6 +172,13 @@ namespace JigsawPuzzleGame
         private void OnLevelInit()
         {
             rewardedLevelCompletionStage = 0;
+            rewardedLevelCompletionWatches = 0;
+            if (progressRoutine != null)
+            {
+                StopCoroutine(progressRoutine);
+                progressRoutine = null;
+            }
+            HideProgressNotice();
             levelFailed = false;
             levelTimer?.Stop();
             levelText.text = $"Level {GameData.GetPlayLevel()}";
@@ -197,6 +211,7 @@ namespace JigsawPuzzleGame
                 return;
 
             levelFailed = true;
+            HideProgressNotice();
             LevelManager.Instance.StopAutoSolve();
             if (board != null)
                 board.SetEnableInput(false);
@@ -313,6 +328,7 @@ namespace JigsawPuzzleGame
 
         public void OnLevelComplete()
         {
+            HideProgressNotice();
             GameManager.Instance?.ReportEvent(
                 "OPEN_LEVEL_COMPLETE_POPUP",
                 new Dictionary<string, string>
@@ -325,8 +341,19 @@ namespace JigsawPuzzleGame
             LevelCompleteRewardView reward = gameCompletePopup.GetComponent<LevelCompleteRewardView>();
             if (reward != null)
                 reward.Prepare(); // the popup object stays active between levels, so refresh it on every open
+
+            // One celebration per completion: elements start hidden, and the show plays once the level-complete
+            // ad (if any) has closed, so the player actually sees it. Re-opening the popup never replays it.
+            LevelCompleteCelebration celebration = gameCompletePopup.GetComponent<LevelCompleteCelebration>();
+            if (celebration == null)
+                celebration = gameCompletePopup.gameObject.AddComponent<LevelCompleteCelebration>();
+            celebration.Arm();
             gameCompletePopup.Open();
-            InterstitialAds.TryShow("level_complete");
+            InterstitialAds.TryShow("level_complete", () =>
+            {
+                if (celebration != null)
+                    celebration.Play();
+            });
         }
 
         /// <summary>Quit button on the level-quit popup.</summary>
@@ -435,8 +462,18 @@ namespace JigsawPuzzleGame
             gameplayAds?.ResetPlayTime();
             LevelManager.Instance.LoadCurrentLevel();
         }
-        private void UpdateHintUI(int hintCount)
+        // Boosters already saved whose collection animation has not reached the button yet.
+        private int boostersInFlight;
+
+        private void OnHintCountChanged(int _) => UpdateHintUI();
+
+        private void UpdateHintUI()
         {
+            int hintCount = Mathf.Max(0, GameData.Hint.Value - boostersInFlight);
+            GameplayReferenceSkin skin = GetComponent<GameplayReferenceSkin>();
+            if (skin != null)
+                skin.SetBoosterCount(hintCount);
+
             if (hintCount > 0)
             {
                 hintCountLbl.text = $"{hintCount}";
@@ -448,29 +485,80 @@ namespace JigsawPuzzleGame
                 hintAdsIcon.enabled = true;
             }
         }
-        public void OnHintClick()
+        public void OnHintClick() => OnBoosterClick(false);
+
+        /// <summary>The wand button. It shares the Hint inventory; only its slot and icon differ.</summary>
+        public void OnMagicHintClick() => OnBoosterClick(true);
+
+        private void OnBoosterClick(bool magic)
         {
             if (GameData.Hint.Value > 0)
             {
                 ShowHint();
+                return;
             }
-            else
+
+            if (AdsManagerBase.Instance == null || AdsManagerBase.IsFullscreenAdShowing)
+                return;
+            if (!AdsManagerBase.Instance.IsReadyRewarded())
             {
-                if (AdsManagerBase.Instance == null)
-                    return;
-                if (!AdsManagerBase.Instance.IsReadyRewarded())
-                {
-                    ShowToast("No ads available right now!");
-                    GameManager.Instance.ReportEvent("NO_REWARDS_ADS_FOR_HINT");
-                    return;
-                }
-                AdsManagerBase.Instance.ShowRewarded(() =>
-                {
-                    GameManager.Instance.ReportEvent("GET_HINT_BY_REWARDS_ADS");
-                    GameData.Hint.Value++;
-                    ShowHint();
-                });
+                ShowToast("No ads available right now!");
+                GameManager.Instance?.ReportEvent("NO_REWARDS_ADS_FOR_HINT");
+                return;
             }
+
+            // One flag per ad: repeated reward callbacks of the same ad grant (and animate) only once.
+            bool granted = false;
+            bool started = AdsManagerBase.Instance.ShowRewarded(
+                () =>
+                {
+                    if (granted)
+                        return;
+                    granted = true;
+                    GrantBooster(magic);
+                },
+                () =>
+                {
+                    if (!granted && this != null)
+                        ShowToast("Watch the full video to get a booster.");
+                });
+            if (!started)
+                ShowToast("No ads available right now!");
+        }
+
+        /// <summary>Adds exactly one booster to the saved inventory, then shows it being collected.</summary>
+        private void GrantBooster(bool magic)
+        {
+            GameManager.Instance?.ReportEvent("GET_HINT_BY_REWARDS_ADS");
+            bool animate = this != null && isActiveAndEnabled;
+            if (animate)
+                boostersInFlight++; // the button shows the new quantity when the booster lands on it
+            GameData.Hint.Value++;
+            GameData.Flush();
+            if (animate)
+                StartCoroutine(PlayBoosterCollection(magic));
+        }
+
+        private IEnumerator PlayBoosterCollection(bool magic)
+        {
+            // The reward arrives while the ad still covers the screen.
+            while (AdsManagerBase.IsFullscreenAdShowing)
+                yield return null;
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            GameplayReferenceSkin skin = GetComponent<GameplayReferenceSkin>();
+            BoosterCollectionFX.Play(
+                skin != null ? skin.BoosterIcon(magic) : BoosterCollectionFX.HintIcon,
+                magic ? "MAGIC HINT" : "HINT", 1,
+                skin != null ? skin.BoosterSlot(magic) : null,
+                skin != null ? skin.BoardFrame : null,
+                () =>
+                {
+                    if (this == null)
+                        return;
+                    boostersInFlight = Mathf.Max(0, boostersInFlight - 1);
+                    UpdateHintUI();
+                });
         }
 
         /// <summary>
@@ -481,6 +569,10 @@ namespace JigsawPuzzleGame
         public void OnCompleteLevelByRewardedAd()
         {
             if (isWaitingForLevelCompletionReward)
+                return;
+
+            // A reward earned while the last one is still placing pieces could not add any.
+            if (LevelManager.Instance != null && LevelManager.Instance.IsAutoSolving)
                 return;
 
             if (rewardedLevelCompletionStage >= RewardedLevelCompletionTargets.Length)
@@ -518,21 +610,81 @@ namespace JigsawPuzzleGame
                 return;
 
             isWaitingForLevelCompletionReward = false;
+            LevelManager level = LevelManager.Instance;
+            PuzzleBoard board = level != null ? level.puzzleBoard : null;
+            int total = board != null ? board.TotalPieceCount : 0;
+            int solvedBefore = total > 0 ? board.SolvedPieceCount : 0;
+
+            // Targets the board has already reached would add nothing: use the next one that does.
+            while (total > 0 && rewardedLevelCompletionStage < RewardedLevelCompletionTargets.Length - 1 &&
+                Mathf.CeilToInt(total * RewardedLevelCompletionTargets[rewardedLevelCompletionStage]) <= solvedBefore)
+                rewardedLevelCompletionStage++;
+
             float targetPercent = RewardedLevelCompletionTargets[rewardedLevelCompletionStage];
             rewardedLevelCompletionStage++;
+            rewardedLevelCompletionWatches++;
             GameManager.Instance?.ReportEvent(
                 "COMPLETE_LEVEL_PERCENT_BY_REWARDS_ADS",
                 new Dictionary<string, string>
                 {
                     { "CurrentLevel", $"{GameData.GetPlayLevel()}" },
-                    { "WatchNumber", $"{rewardedLevelCompletionStage}" },
+                    { "WatchNumber", $"{rewardedLevelCompletionWatches}" },
                     { "TargetPercent", $"{targetPercent:P0}" }
                 });
 
-            // Every completed ad moves the board to its next cumulative target:
-            // 10%, 30%, 60%, then 100% on the fourth completed ad.
-            LevelManager.Instance?.SolveCurrentLevelToPercent(targetPercent, 0.15f);
-            ShowToast($"Puzzle completion: {targetPercent:P0}");
+            // Every completed ad moves the board to its next cumulative target above the current completion:
+            // 10%, 30%, 60%, then 100%.
+            level?.SolveCurrentLevelToPercent(targetPercent, 0.15f);
+            if (total == 0)
+                return;
+
+            if (progressRoutine != null)
+                StopCoroutine(progressRoutine);
+            progressRoutine = StartCoroutine(ShowProgressWhenReady(board, solvedBefore, targetPercent));
+        }
+
+        private Coroutine progressRoutine;
+        private PuzzleProgressNotice progressNotice;
+
+        /// <summary>
+        /// The reward arrives while the ad still covers the screen. Waits for the ad to close and the pieces to be
+        /// placed, then shows what the board really gained. Started only by an earned reward.
+        /// </summary>
+        private IEnumerator ShowProgressWhenReady(PuzzleBoard board, int solvedBefore, float targetPercent)
+        {
+            while (AdsManagerBase.IsFullscreenAdShowing)
+                yield return null;
+            float giveUpAt = Time.unscaledTime + 10f;
+            while (LevelManager.Instance != null && LevelManager.Instance.IsAutoSolving && Time.unscaledTime < giveUpAt)
+                yield return null;
+
+            progressRoutine = null;
+            int total = board != null ? board.TotalPieceCount : 0;
+            int solved = total > 0 ? board.SolvedPieceCount : 0;
+            // A finished puzzle goes straight to its Level Completed celebration.
+            if (total == 0 || solved >= total || levelFailed || toastView == null)
+                yield break;
+
+            if (toastCoroutine != null)
+            {
+                StopCoroutine(toastCoroutine);
+                toastCoroutine = null;
+            }
+            DOTween.Kill(toastView);
+            toastView.alpha = 0f;
+
+            if (progressNotice == null && !toastView.TryGetComponent(out progressNotice))
+                progressNotice = toastView.gameObject.AddComponent<PuzzleProgressNotice>();
+            GameplayReferenceSkin skin = GetComponent<GameplayReferenceSkin>();
+            progressNotice.Show((float)solvedBefore / total, (float)solved / total, targetPercent,
+                skin != null ? skin.BoardFrame : null);
+        }
+
+        /// <summary>Takes the progress notice away when a popup or another message needs the screen.</summary>
+        private void HideProgressNotice()
+        {
+            if (progressNotice != null)
+                progressNotice.Hide();
         }
 
         private void OnLevelCompletionRewardAdClosed()
@@ -556,7 +708,6 @@ namespace JigsawPuzzleGame
             {
                 Debug.Log("Hint Used!");
                 GameData.Hint.Value--;
-                UpdateHintUI(GameData.Hint.Value);
             }
             else
             {
@@ -593,7 +744,7 @@ namespace JigsawPuzzleGame
 
         public void ShowToast(string msg, float time = 2.5f, bool playSound = true)
         {
-
+            HideProgressNotice();
             if (toastCoroutine != null)
                 StopCoroutine(toastCoroutine);
             toastCoroutine = StartCoroutine(ShowingToastAnimation(msg, time, playSound));

@@ -58,6 +58,25 @@ namespace JigsawPuzzleGame.AppUI
             GoTo(startScreen, false);
         }
 
+        /// <summary>
+        /// The one way into the shop: the coin label, its "+" button and the bottom-nav Shop tab all call this,
+        /// so the same Shop popup (coin packs) always opens with the same layout.
+        /// </summary>
+        public static void OpenShop()
+        {
+            if (Instance == null || Instance.popupHost == null)
+                return;
+            Instance.popupHost.Open(AppPopupId.CoinPacks);
+            // Always start at the top of the pack list, whichever entry point opened it.
+            GameObject shop = Instance.popupHost.Get(AppPopupId.CoinPacks);
+            UnityEngine.UI.ScrollRect list = shop != null ? shop.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true) : null;
+            if (list != null)
+            {
+                list.StopMovement();
+                list.verticalNormalizedPosition = 1f;
+            }
+        }
+
         public void RebuildMap()
         {
             screenMap.Clear();
@@ -104,6 +123,10 @@ namespace JigsawPuzzleGame.AppUI
                 else
                     pair.Value.Hide();
             }
+
+            // The first screen shown on launch is not a navigation; later switches (incl. Back/Home) are.
+            if (previous != AppScreenId.None && previous != id)
+                UIAudioManager.PlayNavigate();
 
             CurrentScreen = id;
             RefreshBottomNav();

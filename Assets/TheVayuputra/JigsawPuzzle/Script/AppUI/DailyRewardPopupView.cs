@@ -124,7 +124,9 @@ namespace JigsawPuzzleGame.AppUI
             // Disable first so a double tap in the same frame cannot reach the service twice.
             if (claimButton != null)
                 claimButton.interactable = false;
-            if (!DailyRewardService.TryClaim(out _))
+            DayTile today = days[before.TodayIndex];
+            RectTransform from = today != null && today.background != null ? today.background.rectTransform : (RectTransform)claimButton.transform;
+            if (!DailyRewardService.TryClaim(out _, from))
             {
                 Refresh();
                 return;

@@ -21,13 +21,17 @@ namespace JigsawPuzzleGame.AppUI
         [Tooltip("Space kept on the left/right; also covers the close button that overhangs the corner.")]
         [SerializeField] private float horizontalMargin = 44f;
         [SerializeField] private float verticalMargin = 60f;
-        [Tooltip("Extra space kept free at the bottom for the banner ad.")]
-        [SerializeField] private float bottomReserve = 110f;
+        [Tooltip("Canvas units the card drops from on open (0 = scale-in only). The Shop popup drops down from the top bar.")]
+        [SerializeField] private float dropDistance = 0f;
+        [Tooltip("Extra space kept free at the bottom (0: the app screens show no banner ad).")]
+        [SerializeField] private float bottomReserve = 0f;
 
         private CanvasGroup group;
         private Vector3 heroBaseScale = Vector3.one;
         private Sequence entrance;
         private Tween idle;
+        private Vector2 restPosition;
+        private bool restCaptured;
 
         private void Awake()
         {
@@ -41,11 +45,18 @@ namespace JigsawPuzzleGame.AppUI
         private void OnEnable()
         {
             KillTweens();
+            if (!restCaptured)
+            {
+                restPosition = card.anchoredPosition;
+                restCaptured = true;
+            }
             float fit = FitScale();
             card.localScale = Vector3.one * (fit * startScale);
+            card.anchoredPosition = restPosition + new Vector2(0f, dropDistance);
             group.alpha = 0f;
             entrance = DOTween.Sequence().SetUpdate(true)
                 .Append(card.DOScale(fit, duration).SetEase(Ease.OutBack))
+                .Join(card.DOAnchorPos(restPosition, duration).SetEase(Ease.OutCubic))
                 .Join(group.DOFade(1f, duration * 0.7f))
                 .OnComplete(StartIdle);
         }
@@ -54,6 +65,8 @@ namespace JigsawPuzzleGame.AppUI
         {
             KillTweens();
             card.localScale = Vector3.one * FitScale();
+            if (restCaptured)
+                card.anchoredPosition = restPosition;
             group.alpha = 1f;
             if (hero != null)
                 hero.localScale = heroBaseScale;

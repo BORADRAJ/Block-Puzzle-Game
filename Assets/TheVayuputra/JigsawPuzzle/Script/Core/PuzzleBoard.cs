@@ -674,7 +674,7 @@ namespace JigsawPuzzleGame
                     AnimateLockedGroup(group, center);
                     SpawnAndPlayPieceMatchEffect(center);
                 }
-                if (Random.value > 0.5f && pulsePieces.Count > 0)
+                if (pulsePieces.Count > 0) // every correct match gets its appreciation text
                 {
                     CanvasUIManager.Instance?.PlayGoodMatchFeedback();
                 }

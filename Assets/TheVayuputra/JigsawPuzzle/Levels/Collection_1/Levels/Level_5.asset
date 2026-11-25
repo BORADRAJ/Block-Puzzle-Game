@@ -15,6 +15,6 @@ MonoBehaviour:
   useWebImage: 0
   sourceImage: {fileID: 21300000, guid: 184c4b5d1903f5342936373e8071bb89, type: 3}
   imageUrl: 
-  difficulty: 1
+  difficulty: 0
   gridSizeX: 3
-  gridSizeY: 4
+  gridSizeY: 3

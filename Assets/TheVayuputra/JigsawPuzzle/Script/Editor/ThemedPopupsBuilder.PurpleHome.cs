@@ -249,11 +249,12 @@ namespace JigsawPuzzleGame.EditorTools
 
             var map = new Dictionary<string, RectTransform> { ["panel"] = panel };
 
-            // Scrolling pack list between the header and the banner-ad strip.
+            // All six offers are visible together. The Shop popup fills the safe area, so a
+            // scroll view would only clip the final offer on short portrait screens.
             const float listTop = (296f - ShopTopShift) * ShopScale;
-            const float rowH = 205f * ShopScale, rowGap = 3f * ShopScale;
+            const float rowH = 205f * ShopScale, rowGap = 46f * ShopScale;
             RectTransform scroll = Img(root, "PackList", null, Vector2.zero, Vector2.one, false);
-            scroll.offsetMin = new Vector2(0f, 110f + 12f);
+            scroll.offsetMin = new Vector2(0f, 36f); // no banner strip
             scroll.offsetMax = new Vector2(0f, -listTop);
             RectTransform viewport = Img(scroll, "Viewport", null, Vector2.zero, Vector2.one, false);
             viewport.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
@@ -261,15 +262,9 @@ namespace JigsawPuzzleGame.EditorTools
             RectTransform content = Img(viewport, "Content", null, new Vector2(0f, 1f), Vector2.one, false);
             content.pivot = new Vector2(0.5f, 1f);
             content.offsetMin = content.offsetMax = Vector2.zero;
-            content.sizeDelta = new Vector2(0f, PurpleShopRows.Length * (rowH + rowGap) + 20f);
+            content.sizeDelta = new Vector2(0f,
+                10f + (PurpleShopRows.Length - 1) * (rowH + rowGap) + rowH + 20f);
             content.anchoredPosition = Vector2.zero;
-            ScrollRect sr = scroll.gameObject.AddComponent<ScrollRect>();
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 30f;
-            sr.viewport = viewport;
-            sr.content = content;
 
             var prices = new List<Button>();
             for (int i = 0; i < PurpleShopRows.Length; i++)
@@ -343,8 +338,8 @@ namespace JigsawPuzzleGame.EditorTools
             Object.DestroyImmediate(noticeAnchor.gameObject);
             AttachMotion(popupT);
             SerializedObject motion = new SerializedObject(popupT.GetComponent<PopupEntranceAnimation>());
-            motion.FindProperty("horizontalMargin").floatValue = 0f;
-            motion.FindProperty("verticalMargin").floatValue = 0f;
+            motion.FindProperty("horizontalMargin").floatValue = 12f;
+            motion.FindProperty("verticalMargin").floatValue = 12f;
             motion.FindProperty("bottomReserve").floatValue = 0f;
             motion.FindProperty("startScale").floatValue = 0.97f;
             motion.ApplyModifiedPropertiesWithoutUndo();

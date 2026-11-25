@@ -614,7 +614,7 @@ namespace JigsawPuzzleGame.EditorTools
         private const float ShopHeaderHeight = 250f;
         private const float ShopRowHeight = 300f;
         private const float ShopRowGap = 18f;
-        private const float ShopBannerReserve = 110f; // bottom strip kept free for the banner ad
+        private const float ShopBannerReserve = 0f; // no banner ad on app screens
 
         /// <summary>
         /// Turns the demo-laid-out Shop into a full-screen screen: fills the safe area with a cream background, keeps a

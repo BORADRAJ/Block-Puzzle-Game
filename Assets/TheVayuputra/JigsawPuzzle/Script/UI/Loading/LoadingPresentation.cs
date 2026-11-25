@@ -79,6 +79,7 @@ namespace JigsawPuzzleGame
             Root.gameObject.SetActive(true);
             Root.SetAsLastSibling();
             ApplyLayout(withAdArea);
+            FitBar();
             KillAmbient();
             StartAmbient();
             PlayEntrance();
@@ -174,9 +175,13 @@ namespace JigsawPuzzleGame
 
         public virtual void SetProgress(float progress)
         {
-            if (FillRect != null)
+            lastProgress = progress;
+            if (FillRect != null && fillArea != null)
             {
-                FillRect.anchorMax = new Vector2(Mathf.Max(0.0001f, progress), 1f);
+                // The fill starts as a full round cap and grows to the track's full width, so it never squashes.
+                Rect area = fillArea.rect;
+                float cap = Mathf.Min(area.height, area.width);
+                FillRect.sizeDelta = new Vector2(Mathf.Lerp(cap, area.width, Mathf.Clamp01(progress)), 0f);
                 if (FillImage != null)
                     FillImage.enabled = progress > 0.005f;
             }
@@ -201,7 +206,29 @@ namespace JigsawPuzzleGame
             if (cycleTips && Time.unscaledTime >= nextTipAt)
                 ShowHint(LoadingHints.NextHint());
 
+            FitBar();
             FitSlicedImages();
+
+            // Re-apply the fill width when the bar's size changes (first layout pass, rotation, safe area).
+            if (fillArea != null && Mathf.Abs(fillArea.rect.width - lastFillWidth) > 0.5f)
+            {
+                lastFillWidth = fillArea.rect.width;
+                SetProgress(lastProgress);
+            }
+        }
+
+        private float lastProgress;
+        private float lastFillWidth = -1f;
+        private float barAspect;
+
+        /// <summary>Keeps the bar at its art's proportions: height follows width, centred on its layout box.</summary>
+        protected void FitBar()
+        {
+            if (BarRect == null || barAspect <= 0f)
+                return;
+            float want = BarRect.rect.width / barAspect;
+            if (want > 1f && Mathf.Abs(BarRect.rect.height - want) > 0.5f)
+                BarRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, want);
         }
 
         // ------------------------------------------------------------------ helpers
@@ -318,63 +345,129 @@ namespace JigsawPuzzleGame
             text.enableAutoSizing = true;
             text.fontSizeMax = size;
             text.fontSizeMin = minSize;
-            text.color = color;
             text.alignment = TextAlignmentOptions.Center;
-            text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            // The ExtraBold face is already heavy: TMP's synthetic Bold would bloat and space the letters out.
+            text.fontStyle = FontStyles.Normal;
+            text.characterSpacing = 0f;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.overflowMode = TextOverflowModes.Overflow;
             text.raycastTarget = false;
             text.richText = true;
-            if (outlineWidth > 0f)
-            {
-                text.outlineWidth = outlineWidth;
-                text.outlineColor = outline;
-            }
+            Style(text, color, outline, outlineWidth, Color.clear, 0f);
             UiKit.Stretch(text.rectTransform);
             return text;
         }
 
+        private static readonly Dictionary<string, Material> TextStyles = new Dictionary<string, Material>();
+
         /// <summary>
-        /// Builds the progress bar: a framed track, a sliced fill driven by real progress, a light sweep and the
-        /// percentage label.
+        /// Applies a face colour, outline and optional drop shadow (TMP underlay). Texts with the same look share one
+        /// material, so styling never creates a material per label.
         /// </summary>
-        protected void BuildBar(Transform parent, string framePath, string fillPath, Color32 frameTop, Color32 frameBottom,
-            Color32 fillTop, Color32 fillBottom, float insetX, float insetY, Color percentColor, Color percentOutline)
+        protected static void Style(TextMeshProUGUI text, Color face, Color outline, float outlineWidth, Color shadow,
+            float shadowOffset, float shadowSoftness = 0f, float faceDilate = 0f)
+        {
+            text.color = face;
+            if (text.font == null)
+                return;
+
+            string key = text.font.name + "|" + (Color32)outline + "|" + outlineWidth + "|" + (Color32)shadow + "|" +
+                         shadowOffset + "|" + shadowSoftness + "|" + faceDilate;
+            if (!TextStyles.TryGetValue(key, out Material material) || material == null)
+            {
+                material = new Material(text.font.material) { name = "LoadingText" + TextStyles.Count, hideFlags = HideFlags.DontSave };
+                material.SetFloat(ShaderUtilities.ID_FaceDilate, faceDilate);
+                material.SetColor(ShaderUtilities.ID_OutlineColor, outline);
+                material.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
+                if (shadow.a > 0f)
+                {
+                    material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+                    material.SetColor(ShaderUtilities.ID_UnderlayColor, shadow);
+                    material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
+                    material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -shadowOffset);
+                    material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, shadowSoftness);
+                    material.SetFloat(ShaderUtilities.ID_UnderlayDilate, outlineWidth);
+                }
+                else
+                {
+                    material.DisableKeyword(ShaderUtilities.Keyword_Underlay);
+                }
+                TextStyles[key] = material;
+            }
+
+            text.fontSharedMaterial = material;
+        }
+
+        private RectTransform fillArea;
+
+        /// <summary>
+        /// Builds the progress bar: a frame, an optional dark inner track, a sliced fill driven by real progress
+        /// (placed exactly inside the track via <paramref name="fillAnchors"/>: xMin, yMin, xMax, yMax), a light sweep
+        /// and the percentage label. <paramref name="aspect"/> keeps the bar at the frame's real proportions.
+        /// </summary>
+        protected void BuildBar(Transform parent, Sprite frameSprite, Sprite innerSprite, Vector4 fillAnchors, string fillPath,
+            Color32 fillTop, Color32 fillBottom, float aspect, Color percentColor, Color percentOutline, Color percentShadow)
         {
             BarRect = UiKit.NewRect("ProgressBar", parent);
             BarGroup = BarRect.gameObject.AddComponent<CanvasGroup>();
             BarGroup.blocksRaycasts = false;
+            barAspect = aspect;
 
-            Sprite frameFallback = UiKit.Rounded("loading_frame_" + framePath, 96, 46, frameTop, frameBottom,
-                new Color32(255, 255, 255, 255), 5, true);
-            Image frame = MakeSliced("Frame", BarRect, SlicedArt(framePath), frameFallback);
+            Image frame = MakeSliced("Frame", BarRect, frameSprite, null);
             UiKit.Stretch(frame.rectTransform);
 
-            RectTransform fillArea = UiKit.NewRect("FillArea", BarRect);
-            fillArea.anchorMin = new Vector2(insetX, insetY);
-            fillArea.anchorMax = new Vector2(1f - insetX, 1f - insetY);
-            fillArea.offsetMin = fillArea.offsetMax = Vector2.zero;
-            fillArea.gameObject.AddComponent<RectMask2D>();
+            if (innerSprite != null)
+            {
+                Image inner = MakeSliced("Track", BarRect, innerSprite, null);
+                RectTransform innerRect = inner.rectTransform;
+                innerRect.anchorMin = new Vector2(fillAnchors.x, fillAnchors.y);
+                innerRect.anchorMax = new Vector2(fillAnchors.z, fillAnchors.w);
+                innerRect.offsetMin = innerRect.offsetMax = Vector2.zero;
+            }
+
+            fillArea = UiKit.NewRect("FillArea", BarRect);
+            fillArea.anchorMin = new Vector2(fillAnchors.x, fillAnchors.y);
+            fillArea.anchorMax = new Vector2(fillAnchors.z, fillAnchors.w);
+            // A hair inside the track so its dark rim frames the fill evenly.
+            fillArea.offsetMin = new Vector2(3f, 3f);
+            fillArea.offsetMax = new Vector2(-3f, -3f);
 
             Sprite fillFallback = UiKit.Rounded("loading_fill_" + fillPath, 96, 46, fillTop, fillBottom, fillTop, 0, true);
             FillImage = MakeSliced("Fill", fillArea, SlicedArt(fillPath), fillFallback);
             FillRect = FillImage.rectTransform;
             FillRect.anchorMin = Vector2.zero;
-            FillRect.anchorMax = new Vector2(0.0001f, 1f);
+            FillRect.anchorMax = new Vector2(0f, 1f);
+            FillRect.pivot = new Vector2(0f, 0.5f);
             FillRect.offsetMin = FillRect.offsetMax = Vector2.zero;
 
             // The sweep lives inside the fill and is clipped by it, so it only ever lights the filled part.
             FillRect.gameObject.AddComponent<RectMask2D>();
-            Image shine = UiKit.MakeImage("Shine", FillRect, UiKit.SoftCircle(), new Color(1f, 1f, 1f, 0.45f));
+            Image shine = UiKit.MakeImage("Shine", FillRect, UiKit.SoftCircle(), new Color(1f, 1f, 1f, 0.35f));
             ShineRect = shine.rectTransform;
-            ShineRect.anchorMin = new Vector2(0f, 0.05f);
-            ShineRect.anchorMax = new Vector2(0f, 0.95f);
-            ShineRect.sizeDelta = new Vector2(110f, 0f);
+            ShineRect.anchorMin = new Vector2(0f, 0.25f);
+            ShineRect.anchorMax = new Vector2(0f, 0.75f);
+            ShineRect.sizeDelta = new Vector2(90f, 0f);
 
-            PercentText = Label("Percent", BarRect, 46f, 26f, percentColor, percentOutline, 0.28f);
-            PercentText.rectTransform.anchorMin = new Vector2(0f, 0.08f);
-            PercentText.rectTransform.anchorMax = new Vector2(1f, 0.98f);
+            PercentText = Label("Percent", BarRect, 44f, 24f, percentColor, percentOutline, 0.3f);
+            Style(PercentText, percentColor, percentOutline, 0.3f, percentShadow, 0.6f);
+            PercentText.rectTransform.anchorMin = new Vector2(fillAnchors.x, fillAnchors.y - 0.04f);
+            PercentText.rectTransform.anchorMax = new Vector2(fillAnchors.z, fillAnchors.w + 0.04f);
             PercentText.text = "0%";
+        }
+
+        /// <summary>
+        /// The game's purple capsule bar (used by gameplay entry, return home and next level): glossy lavender rim,
+        /// dark inner track and the yellow striped fill, in the chunky proportions of the reference design.
+        /// </summary>
+        protected void BuildPurpleBar(Transform parent)
+        {
+            Sprite outer = UiKit.Rounded("loading_bar_purple_outer", 128, 62, new Color32(196, 150, 255, 255),
+                new Color32(118, 58, 214, 255), new Color32(255, 255, 255, 255), 7, true);
+            Sprite inner = UiKit.Rounded("loading_bar_purple_inner", 128, 62, new Color32(52, 18, 104, 255),
+                new Color32(84, 36, 150, 255), new Color32(40, 10, 84, 255), 3, false);
+            BuildBar(parent, outer, inner, new Vector4(0.032f, 0.2f, 0.968f, 0.8f), "Gameplay/bar_fill_yellow",
+                new Color32(255, 222, 70, 255), new Color32(255, 160, 20, 255), 7.6f,
+                Color.white, new Color32(76, 26, 150, 255), new Color32(50, 12, 100, 170));
         }
 
         /// <summary>Light sweeping along the filled part of the bar.</summary>

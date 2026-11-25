@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Level_6
   m_EditorClassIdentifier: 
   sourceImage: {fileID: 21300000, guid: 64f7c356ae5de4f47b17605bb4c4068f, type: 3}
-  difficulty: 1
-  gridSizeX: 4
+  difficulty: 0
+  gridSizeX: 3
   gridSizeY: 4

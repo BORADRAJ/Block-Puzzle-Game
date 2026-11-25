@@ -11,7 +11,8 @@ using UnityEngine.UI;
 /// The GameExit/VayuPopup controller is deliberately left in place; only its
 /// visual content and interactive hit areas are replaced.
 /// </summary>
-[InitializeOnLoad]
+// Not [InitializeOnLoad] any more: it used to re-add the red reference popup on every script reload, stacking it
+// on top of the purple themed Exit popup. The game uses only the purple popup; this stays as a manual tool.
 internal static class ExitPopupReferenceStyler
 {
     private const string PrefabPath =
@@ -22,12 +23,7 @@ internal static class ExitPopupReferenceStyler
 
     private const string VisualName = "ReferenceExitPopupVisual";
 
-    static ExitPopupReferenceStyler()
-    {
-        EditorApplication.delayCall += ApplyWhenNeeded;
-    }
-
-    [MenuItem("Tools/Jigsaw/Apply Reference Exit Popup")]
+    [MenuItem("Tools/Jigsaw/Legacy/Apply Red Reference Exit Popup (not used)")]
     private static void ApplyFromMenu()
     {
         Apply(force: true);

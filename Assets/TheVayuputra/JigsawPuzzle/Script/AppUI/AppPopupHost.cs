@@ -23,6 +23,19 @@ namespace JigsawPuzzleGame.AppUI
 
         public bool HasOpenPopup => stack.Count > 0;
 
+        public GameObject Get(AppPopupId id) => map.TryGetValue(id, out GameObject root) ? root : null;
+        public Transform PopupLayer => overlay != null ? overlay.transform : transform;
+
+        /// <summary>Registers a popup built at runtime, such as the timed free-pack reward.</summary>
+        public void Register(AppPopupId id, GameObject root)
+        {
+            if (id == AppPopupId.None || root == null)
+                return;
+
+            map[id] = root;
+            root.SetActive(false);
+        }
+
         private void Awake()
         {
             for (int i = 0; i < popups.Count; i++)
@@ -61,6 +74,7 @@ namespace JigsawPuzzleGame.AppUI
             root.SetActive(true);
             root.transform.SetAsLastSibling();
             stack.Push(id);
+            UIAudioManager.PlayPopupOpen();
             ignoreOverlayCloseUntil = Time.unscaledTime + 0.25f;
             SetOverlay(true);
         }
@@ -77,6 +91,8 @@ namespace JigsawPuzzleGame.AppUI
             if (!map.TryGetValue(id, out GameObject root))
                 return;
 
+            if (root.activeSelf)
+                UIAudioManager.PlayPopupClose();
             root.SetActive(false);
             if (stack.Count > 0 && stack.Peek() == id)
                 stack.Pop();
@@ -84,6 +100,11 @@ namespace JigsawPuzzleGame.AppUI
                 RebuildStackWithout(id);
 
             SetOverlay(HasOpenPopup);
+
+            // The timed free pack must also appear when Offers is dismissed by tapping the
+            // dimmed space, not only when its red close button is used.
+            if (id == AppPopupId.Offers)
+                TimedFreePackPopup.Show(this);
         }
 
         public void CloseTop()

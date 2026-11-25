@@ -297,7 +297,7 @@ namespace JigsawPuzzleGame
 
         private RectTransform MakeButton(string name, Sprite sprite, UnityAction onClick, bool withGroup)
         {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(CanvasGroup), typeof(UIClickSFX));
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(CanvasGroup));
             go.layer = gameObject.layer;
             go.transform.SetParent(overlay, false);
             RectTransform rt = (RectTransform)go.transform;

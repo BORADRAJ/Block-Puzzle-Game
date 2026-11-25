@@ -2220,6 +2220,7 @@ MonoBehaviour:
   pieceParent: {fileID: 4288240455039812521}
   piecePrefab: {fileID: 4485038931472453189, guid: 4dea49d88d6d6114eb950921745fe050,
     type: 3}
+  titleLabel: {fileID: 0}
 --- !u!1 &1976027022768286458
 GameObject:
   m_ObjectHideFlags: 0
@@ -4366,6 +4367,7 @@ MonoBehaviour:
   gameCompletePopup: {fileID: 2893302497595413627}
   collectionPopup: {fileID: 8414834167883719305}
   LevelQuitPopup: {fileID: 0}
+  LevelFailedPopup: {fileID: 0}
   collectionBoardUI: {fileID: 3442736225836727144}
   playBtnText: {fileID: 8366591780321377162}
   levelText: {fileID: 5837124389180706293}
@@ -4394,6 +4396,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: abc5f5e38ee24864e99c0d6b4e506dbf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  boldFont: {fileID: 0}
 --- !u!1 &4537811013133573404
 GameObject:
   m_ObjectHideFlags: 0
@@ -6331,7 +6334,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -6339,9 +6342,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Nice!
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: ab8e68d818b93db47b5495d578d3533b, type: 2}
-  m_sharedMaterial: {fileID: -4880706781758209514, guid: ab8e68d818b93db47b5495d578d3533b,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: ffb6909a2ea1dde47bf202923b494294, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 34e534740a6b28c41bab2412aa98af3a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -6368,14 +6370,14 @@ MonoBehaviour:
   m_fontSize: 70
   m_fontSizeBase: 70
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
-  m_fontStyle: 0
-  m_HorizontalAlignment: 2
-  m_VerticalAlignment: 512
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 30
+  m_fontSizeMax: 92
+  m_fontStyle: 16
+  m_HorizontalAlignment: 4
+  m_VerticalAlignment: 4096
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 2
   m_wordSpacing: 0
   m_lineSpacing: 0
   m_lineSpacingMax: 0
@@ -6403,7 +6405,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 4, y: 0, z: 10, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -7280,29 +7282,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   textLabel: {fileID: 2730736110755966496}
   colorGradients:
-  - topLeft: {r: 1, g: 0.9019608, b: 0.47058824, a: 1}
-    topRight: {r: 1, g: 0.9019608, b: 0.47058824, a: 1}
-    bottomLeft: {r: 1, g: 0.6666667, b: 0.23529412, a: 1}
-    bottomRight: {r: 1, g: 0.6666667, b: 0.23529412, a: 1}
-  - topLeft: {r: 0.47058824, g: 0.9019608, b: 1, a: 1}
-    topRight: {r: 0.47058824, g: 0.9019608, b: 1, a: 1}
-    bottomLeft: {r: 0.23529412, g: 0.5882353, b: 1, a: 1}
-    bottomRight: {r: 0.23529412, g: 0.5882353, b: 1, a: 1}
-  - topLeft: {r: 1, g: 0.6666667, b: 0.9411765, a: 1}
-    topRight: {r: 1, g: 0.6666667, b: 0.9411765, a: 1}
-    bottomLeft: {r: 0.78431374, g: 0.3529412, b: 0.7058824, a: 1}
-    bottomRight: {r: 0.78431374, g: 0.3529412, b: 0.7058824, a: 1}
+  - topLeft: {r: 1, g: 0.96862745, b: 0.627451, a: 1}
+    topRight: {r: 1, g: 0.96862745, b: 0.627451, a: 1}
+    bottomLeft: {r: 1, g: 0.53333336, b: 0, a: 1}
+    bottomRight: {r: 1, g: 0.53333336, b: 0, a: 1}
+  - topLeft: {r: 1, g: 0.87058824, b: 0.23529412, a: 1}
+    topRight: {r: 1, g: 0.87058824, b: 0.23529412, a: 1}
+    bottomLeft: {r: 1, g: 0.53333336, b: 0, a: 1}
+    bottomRight: {r: 1, g: 0.53333336, b: 0, a: 1}
+  - topLeft: {r: 1, g: 1, b: 0.93333334, a: 1}
+    topRight: {r: 1, g: 0.87058824, b: 0.23529412, a: 1}
+    bottomLeft: {r: 1, g: 0.74509805, b: 0.078431375, a: 1}
+    bottomRight: {r: 1, g: 0.53333336, b: 0, a: 1}
   feedbackWords:
-  - Nice!
-  - Great!
-  - Perfect!
-  - Excellent!
-  - Amazing!
-  - Brilliant!
-  - Awesome!
-  popDuration: 1
-  holdDuration: 0.5
-  fadeDuration: 0.5
+  - PERFECT!
+  - AWESOME!
+  - EXCELLENT!
+  - GREAT JOB!
+  - AMAZING!
+  - WELL DONE!
+  - FANTASTIC!
+  - SUPERB!
+  popDuration: 0.32
+  holdDuration: 0.9
+  fadeDuration: 0.3
 --- !u!1 &7404719507997646926
 GameObject:
   m_ObjectHideFlags: 0

@@ -112,8 +112,12 @@ namespace JigsawPuzzleGame.AppUI
                 .OnComplete(() =>
                 {
                     spinTween = null;
-                    EventRewardService.GrantSpin(index, free);
+                    EventRewardService.GrantSpin(index, free, wheel);
                     spinning = false;
+                    EventRewardService.SpinPrize prize = EventRewardService.Wheel[index];
+                    if (prize.hints > 0)
+                        BoosterCollectionFX.Play(BoosterCollectionFX.HintIcon, prize.hints == 1 ? "HINT" : "HINTS",
+                            prize.hints, null, wheel);
                     ShowNotice("You won " + EventRewardService.Describe(EventRewardService.Wheel[index]) + "!");
                     Refresh();
                 });

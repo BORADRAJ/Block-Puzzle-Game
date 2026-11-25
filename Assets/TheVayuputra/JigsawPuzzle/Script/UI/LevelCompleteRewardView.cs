@@ -29,10 +29,15 @@ namespace JigsawPuzzleGame
             claimButton.onClick.AddListener(OnClaim);
             rewardAdButton.onClick.AddListener(OnRewardAd);
             if (homeButton != null) homeButton.onClick.AddListener(OnHome);
-            CurrencyManager.BalanceChanged += ShowBalance;
+            CoinCollectionManager.DisplayChanged += ShowBalance;
         }
 
-        private void OnDestroy() => CurrencyManager.BalanceChanged -= ShowBalance;
+        private void OnDestroy()
+        {
+            CoinCollectionManager.DisplayChanged -= ShowBalance;
+            if (balanceLabel != null)
+                CoinCollectionManager.UnregisterTarget((RectTransform)balanceLabel.transform.parent);
+        }
 
         private void OnEnable() => Prepare();
 
@@ -46,7 +51,10 @@ namespace JigsawPuzzleGame
             claimAmountLabel.text = coins.ToString();
             adAmountLabel.text = (coins * EventRewardService.LevelCompleteAdMultiplier).ToString();
             claimButton.interactable = rewardAdButton.interactable = true;
-            ShowBalance(CurrencyManager.Balance);
+            if (homeButton != null) homeButton.interactable = true;
+            ShowBalance(CoinCollectionManager.DisplayBalance);
+            if (balanceLabel != null)
+                CoinCollectionManager.RegisterTarget((RectTransform)balanceLabel.transform.parent); // coins fly to this bar
             ShowPicture();
         }
 
@@ -73,20 +81,24 @@ namespace JigsawPuzzleGame
             if (balanceLabel != null) balanceLabel.text = balance.ToString("N0");
         }
 
-        private void Grant(int coins)
+        /// <summary>Grants once, plays the shared coin animation, then runs <paramref name="then"/> when the coins land.</summary>
+        private void Grant(int coins, RectTransform from, System.Action then)
         {
             if (granted) return;
             granted = true;
             claimButton.interactable = rewardAdButton.interactable = false;
-            CurrencyManager.AddCoins(coins);
-            GameData.Flush();
+            if (homeButton != null) homeButton.interactable = false;
+            CoinCollectionManager.Collect(coins, from, () =>
+            {
+                if (homeButton != null) homeButton.interactable = true;
+                then?.Invoke();
+            });
         }
 
         private void OnClaim()
         {
             if (granted || adPending) return;
-            Grant(EventRewardService.LevelCompleteCoins);
-            manager.OnContinue();
+            Grant(EventRewardService.LevelCompleteCoins, (RectTransform)claimButton.transform, manager.OnContinue);
         }
 
         private void OnRewardAd()
@@ -103,8 +115,8 @@ namespace JigsawPuzzleGame
             {
                 adPending = false;
                 if (!rewarded) return;
-                Grant(EventRewardService.LevelCompleteCoins * EventRewardService.LevelCompleteAdMultiplier);
-                manager.OnContinue();
+                Grant(EventRewardService.LevelCompleteCoins * EventRewardService.LevelCompleteAdMultiplier,
+                    (RectTransform)rewardAdButton.transform, manager.OnContinue);
             });
             if (!started)
             {
@@ -116,9 +128,9 @@ namespace JigsawPuzzleGame
         /// <summary>Home: keeps the base reward, then returns to the home screen.</summary>
         private void OnHome()
         {
-            if (adPending) return;
-            Grant(EventRewardService.LevelCompleteCoins);
-            manager.OnBackHomeAfterWin();
+            if (adPending || granted) return;
+            Grant(EventRewardService.LevelCompleteCoins, homeButton != null ? (RectTransform)homeButton.transform : null,
+                manager.OnBackHomeAfterWin);
         }
     }
 }

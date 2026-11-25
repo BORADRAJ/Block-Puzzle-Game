@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   sourceImage: {fileID: 21300000, guid: 0e7dc5567473bfb4ebe582061f89a7ea, type: 3}
   difficulty: 1
-  gridSizeX: 4
-  gridSizeY: 5
+  gridSizeX: 3
+  gridSizeY: 4

@@ -1,15 +1,14 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
+
 namespace JigsawPuzzleGame
 {
-    public class UIClickSFX : MonoBehaviour, IPointerClickHandler
+    /// <summary>
+    /// Legacy per-button click sound. UI sounds are now played centrally by <see cref="UIAudioManager"/>
+    /// for every Selectable, so this component intentionally does nothing; it is kept only so the
+    /// prefabs/scenes that still reference it load without missing-script warnings.
+    /// </summary>
+    [AddComponentMenu("")]
+    public class UIClickSFX : MonoBehaviour
     {
-        public void OnPointerClick(PointerEventData pointerEventData)
-        {
-            SoundManager.Instance.PlayUIClickSFX();
-        }
     }
 }

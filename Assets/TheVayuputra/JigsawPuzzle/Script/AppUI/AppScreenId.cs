@@ -33,6 +33,7 @@ namespace JigsawPuzzleGame.AppUI
         Settings,
         CoinPacks,
         Challenge,
-        PiggyBank
+        PiggyBank,
+        FreePack
     }
 }

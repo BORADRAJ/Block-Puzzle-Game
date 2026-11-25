@@ -1,14 +1,15 @@
-// Import settings for the loading-screen art in Assets/Resources/UI/Loading: UI sprites without mipmaps,
+// Import settings for the loading-screen and tab-screen art (Resources/UI/Loading, Resources/UI/Tabs): UI sprites without mipmaps,
 // high-quality compression, and a 2048 cap so full-screen backgrounds stay light on Android.
 using UnityEditor;
 
 public sealed class LoadingArtImporter : AssetPostprocessor
 {
-    private const string Folder = "Assets/Resources/UI/Loading/";
+    private static readonly string[] Folders = { "Assets/Resources/UI/Loading/", "Assets/Resources/UI/Tabs/", "Assets/Resources/UI/Coins/" };
 
     private void OnPreprocessTexture()
     {
-        if (!assetPath.Replace('\\', '/').StartsWith(Folder))
+        string path = assetPath.Replace('\\', '/');
+        if (System.Array.Find(Folders, f => path.StartsWith(f)) == null)
             return;
 
         TextureImporter importer = (TextureImporter)assetImporter;

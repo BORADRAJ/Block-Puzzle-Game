@@ -8,7 +8,8 @@ namespace JigsawPuzzleGame
 {
     /// <summary>
     /// Ads that belong to the play area only:
-    /// - the banner is visible while this object is enabled and hidden otherwise;
+    /// - the banner ad shows only on the play screen: visible while this object is enabled, hidden otherwise
+    ///   (home and the other app screens show no banner);
     /// - after a set amount of play time, the player's next match shows an
     ///   "Ad is loading" countdown followed by an interstitial.
     /// </summary>

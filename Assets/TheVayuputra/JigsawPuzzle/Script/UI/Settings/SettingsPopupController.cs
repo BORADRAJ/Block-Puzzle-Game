@@ -55,8 +55,11 @@ namespace JigsawPuzzleGame.AppUI
         private sealed class LanguageRow
         {
             public Image background;
-            public GameObject check;
+            public TextMeshProUGUI label;
         }
+
+        private int pendingLanguage;
+        private TextMeshProUGUI selectLabel;
 
         // ------------------------------------------------------------------ public API
 
@@ -149,7 +152,7 @@ namespace JigsawPuzzleGame.AppUI
 
             Sequence open = DOTween.Sequence().SetUpdate(true).SetId(this);
             open.Join(group.DOFade(1f, 0.18f));
-            open.Join(dim.DOFade(0.96f, 0.2f)); // linear colour space: needs ~0.96 to look like the demo's dark backdrop
+            open.Join(dim.DOFade(0.72f, 0.2f)); // see-through dim: the screen behind stays visible
             open.Join(scaler.DOScale(FitScale, 0.3f).SetEase(Ease.OutBack));
             open.OnComplete(() => state = State.Open);
         }
@@ -242,21 +245,8 @@ namespace JigsawPuzzleGame.AppUI
             plaque.pixelsPerUnitMultiplier = 150f / (122f * K);
             UiKit.Place(plaque.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -16f * K), new Vector2(480f * K, 122f * K));
 
-            title = UiKit.MakeText("Title", panel.transform, "Settings", 124f, Color.white, TextAlignmentOptions.Center, false);
-            title.enableAutoSizing = true;
-            title.fontSizeMin = 50f;
-            title.fontSizeMax = 124f;
-            title.textWrappingMode = TextWrappingModes.NoWrap;
-            if (UiKit.BoldFont != null)
-            {
-                // Set the bold font before the outline below instances its material.
-                title.font = UiKit.BoldFont;
-                title.fontStyle &= ~FontStyles.Bold;
-            }
-            title.fontStyle |= FontStyles.UpperCase;
-            title.outlineWidth = 0.32f;
-            title.outlineColor = new Color32(59, 4, 118, 255);
-            title.fontMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.18f);
+            title = UiKit.MakeText("Title", panel.transform, "Settings", 120f, Color.white, TextAlignmentOptions.Center, false);
+            TitleStyle.Apply(title, false); // the game's shared title look
             UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -12f * K), new Vector2(440f * K, 112f * K));
 
             Image close = UiKit.MakeImage("Close", panel.transform, UiKit.LoadSprite(Res + "close"), Color.white, true);
@@ -428,25 +418,58 @@ namespace JigsawPuzzleGame.AppUI
             return link;
         }
 
+        // Select Language popup: two-column grid of glossy buttons (the chosen one green) and a SELECT button.
+        private static readonly Color LangTint = new Color(0.82f, 0.74f, 0.96f, 1f);
+        private static readonly Color32 LangOutline = new Color32(70, 30, 140, 255);
+        private static readonly Color32 PickedOutline = new Color32(24, 100, 14, 255);
+        private const float LangShrink = 125f; // design px trimmed from top and bottom: the picker is shorter than Settings
+
         private void BuildLanguageContent(RectTransform panel)
         {
-            const float top = 176f;
-            const float pitch = 142f;
+            panel.offsetMin = new Vector2(0f, LangShrink * K);
+            panel.offsetMax = new Vector2(0f, -LangShrink * K);
+            // "SELECT LANGUAGE" needs a wider pill than "SETTINGS".
+            ((RectTransform)panel.Find("TitlePlaque")).sizeDelta = new Vector2(690f * K, 122f * K);
+            ((RectTransform)panel.Find("Title")).sizeDelta = new Vector2(630f * K, 112f * K);
+
+            const float top = 150f, rowHeight = 120f, pitch = 138f;
+            float[] cols = { 40f, 420f };
+            const float colWidth = 352f;
             for (int i = 0; i < LanguageManager.All.Length; i++)
             {
                 int captured = i;
-                RectTransform row = MakeRow(panel, "Lang_" + LanguageManager.All[i].Code, top + pitch * i, null, out TextMeshProUGUI label, 128f);
+                float x0 = cols[i % 2], y0 = top + pitch * (i / 2);
+                Image button = Art("Lang_" + LanguageManager.All[i].Code, panel, "btn_lavender", true);
+                button.preserveAspect = false;
+                button.pixelsPerUnitMultiplier = 140f / (rowHeight * K);
+                PanelPx(button.rectTransform, x0, y0, x0 + colWidth, y0 + rowHeight);
+
+                TextMeshProUGUI label = Label("Label", button.transform, 62f, Color.white, TextAlignmentOptions.Center);
                 label.text = LanguageManager.All[i].NativeName;
-                label.rectTransform.offsetMin = new Vector2(70f, 0f);
+                label.fontStyle |= FontStyles.UpperCase;
+                label.fontSizeMin = 30f;
+                label.outlineWidth = 0.28f;
+                label.outlineColor = LangOutline;
+                label.rectTransform.anchorMin = new Vector2(0.06f, 0.12f);
+                label.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
+                label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
 
-                Image check = UiKit.MakeImage("Check", row, UiKit.Rounded("settings_check", 64, 32, UiKit.Green, UiKit.Green, Color.white, 4, false), Color.white);
-                UiKit.Place(check.rectTransform, new Vector2(1f, 0.5f), new Vector2(-80f, 0f), new Vector2(56f, 56f));
-                Image dot = UiKit.MakeImage("Dot", check.transform, UiKit.Rounded("settings_check_dot", 32, 16, Color.white, Color.white, Color.white, 0, false), Color.white);
-                UiKit.Place(dot.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
-
-                languageRows.Add(new LanguageRow { background = row.GetComponent<Image>(), check = check.gameObject });
-                AddPressFeedback(row.gameObject, () => OnLanguagePicked(captured));
+                languageRows.Add(new LanguageRow { background = button, label = label });
+                AddPressFeedback(button.gameObject, () => OnLanguagePicked(captured));
             }
+
+            Image select = Art("SelectButton", panel, "btn_green", true);
+            select.preserveAspect = false;
+            select.pixelsPerUnitMultiplier = 140f / (120f * K);
+            PanelPx(select.rectTransform, 196f, 858f, 616f, 978f);
+            selectLabel = Label("Label", select.transform, 84f, Color.white, TextAlignmentOptions.Center);
+            selectLabel.fontStyle |= FontStyles.UpperCase;
+            selectLabel.outlineWidth = 0.3f;
+            selectLabel.outlineColor = PickedOutline;
+            selectLabel.rectTransform.anchorMin = new Vector2(0.1f, 0.14f);
+            selectLabel.rectTransform.anchorMax = new Vector2(0.9f, 0.9f);
+            selectLabel.rectTransform.offsetMin = selectLabel.rectTransform.offsetMax = Vector2.zero;
+            AddPressFeedback(select.gameObject, OnLanguageConfirmed);
         }
 
         private RectTransform MakeRow(RectTransform parent, string name, float top, string iconName,
@@ -556,6 +579,9 @@ namespace JigsawPuzzleGame.AppUI
 
             from.DOKill();
             to.DOKill();
+            if (show)
+                pendingLanguage = LanguageManager.Index;
+            RefreshLanguageRows();
             to.gameObject.SetActive(true);
             to.localScale = Vector3.one * 0.94f;
             Sequence swap = DOTween.Sequence().SetUpdate(true).SetId(this);
@@ -576,19 +602,28 @@ namespace JigsawPuzzleGame.AppUI
         {
             if (state != State.Open)
                 return;
-
-            LanguageManager.Set(index);
+            pendingLanguage = index;
             RefreshLanguageRows();
+        }
+
+        private void OnLanguageConfirmed()
+        {
+            if (state != State.Open)
+                return;
+            LanguageManager.Set(pendingLanguage);
             ShowLanguages(false);
         }
 
         private void RefreshLanguageRows()
         {
+            Sprite normal = UiKit.LoadSprite(Res2 + "btn_lavender");
+            Sprite picked = UiKit.LoadSprite(Res2 + "btn_green");
             for (int i = 0; i < languageRows.Count; i++)
             {
-                bool selected = i == LanguageManager.Index;
-                languageRows[i].check.SetActive(selected);
-                languageRows[i].background.color = selected ? new Color(0.86f, 1f, 0.78f, 1f) : Color.white;
+                bool selected = i == pendingLanguage;
+                languageRows[i].background.sprite = selected ? picked : normal;
+                languageRows[i].background.color = selected ? Color.white : LangTint;
+                languageRows[i].label.outlineColor = selected ? PickedOutline : LangOutline;
             }
         }
 
@@ -599,6 +634,8 @@ namespace JigsawPuzzleGame.AppUI
 
             titleText.text = LanguageManager.T("settings");
             languageTitle.text = LanguageManager.T("select_language");
+            if (selectLabel != null)
+                selectLabel.text = LanguageManager.T("select");
             languageLabel.text = LanguageManager.T("languages");
             soundLabel.text = LanguageManager.T("sound");
             musicLabel.text = LanguageManager.T("music");

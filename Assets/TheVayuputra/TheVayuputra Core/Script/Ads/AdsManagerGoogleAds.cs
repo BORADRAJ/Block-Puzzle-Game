@@ -37,6 +37,11 @@ namespace TheVayuputra.Core
         [SerializeField] private string interstitialAndroidId = "ca-app-pub-3940256099942544/1033173712";
         [SerializeField] private string interstitialIOSId = "ca-app-pub-3940256099942544/4411468910";
 
+        [Header("App Open Ad")]
+        [SerializeField] private bool enableAppOpenAds = true;
+        [SerializeField] private string appOpenAndroidId = "ca-app-pub-3940256099942544/9257395921";
+        [SerializeField] private string appOpenIOSId = "ca-app-pub-3940256099942544/5575463023";
+
         [Header("Rewarded Ad ")]
         [SerializeField] private bool enableRewardedAds = true;
         [SerializeField] private string rewardedAndroidId = "ca-app-pub-3940256099942544/5224354917";
@@ -63,6 +68,19 @@ namespace TheVayuputra.Core
                 return interstitialAndroidId;
 #elif UNITY_IOS
                 return interstitialIOSId;
+#else
+                return string.Empty;
+#endif
+            }
+        }
+        private string appOpenAdUnitId
+        {
+            get
+            {
+#if UNITY_ANDROID
+                return appOpenAndroidId;
+#elif UNITY_IOS
+                return appOpenIOSId;
 #else
                 return string.Empty;
 #endif
@@ -118,12 +136,19 @@ namespace TheVayuputra.Core
         private BannerView bannerView;
         // The banner is only on screen while a screen has asked for it.
         private bool bannerVisibleRequested;
+        // Real height of the loaded banner in screen pixels (adaptive banners differ per device; 0 until loaded).
+        private float bannerHeightPixels;
         private NativeOverlayAd nativeOverlayAd;
         private bool nativeOverlayLoading;
         private bool nativeOverlayVisibleRequested;
         private bool mobileAdsInitialized;
         private InterstitialAd interstitialAd;
         private RewardedAd rewardedAd;
+        private AppOpenAd appOpenAd;
+        private DateTime appOpenLoadedAt;
+        private bool appOpenLoading;
+        // Google: an app open ad must not be shown more than 4 hours after it loaded.
+        private static readonly TimeSpan AppOpenLifetime = TimeSpan.FromHours(4);
 
         #endregion
 
@@ -160,6 +185,9 @@ namespace TheVayuputra.Core
 
                 if (enableRewardedAds)
                     LoadRewarded();
+
+                if (enableAppOpenAds)
+                    LoadAppOpen();
             });
         }
 
@@ -233,6 +261,28 @@ namespace TheVayuputra.Core
             return true;
         }
 
+        public override float VisibleBannerHeightPixels
+        {
+            get
+            {
+                if (!enableBannerAds || !bannerVisibleRequested)
+                    return 0f;
+                if (UseMock)
+                    return MockAdOverlay.HasInstance ? MockAdOverlay.Instance.BannerHeightPixels : 0f;
+                return bannerView != null ? bannerHeightPixels : 0f;
+            }
+        }
+
+        /// <summary>Reads the loaded banner's height once per load / refresh, converted to Unity screen pixels.</summary>
+        private void MeasureBanner()
+        {
+            float native = bannerView != null ? bannerView.GetHeightInPixels() : 0f;
+            float nativeWidth = Display.main != null ? Display.main.systemWidth : Screen.width;
+            float scale = nativeWidth > 0f ? Screen.width / nativeWidth : 1f;
+            bannerHeightPixels = Mathf.Max(0f, native * scale);
+            Log("Banner height " + bannerHeightPixels + " px");
+        }
+
         private void LoadBanner()
         {
             if (string.IsNullOrEmpty(bannerAdUnitId) || !mobileAdsInitialized)
@@ -240,6 +290,7 @@ namespace TheVayuputra.Core
 
             bannerView?.Destroy();
             bannerView = null;
+            bannerHeightPixels = 0f;
 
             // Full-width banner sized for the device.
             AdSize adaptiveSize =
@@ -256,6 +307,7 @@ namespace TheVayuputra.Core
             bannerView.OnBannerAdLoaded += () =>
             {
                 Log("Banner Loaded");
+                MeasureBanner();
                 if (!bannerVisibleRequested)
                     bannerView?.Hide();
             };
@@ -459,21 +511,24 @@ namespace TheVayuputra.Core
             if (UseMock)
             {
                 Log("[Mock] Interstitial shown");
-                MockAdOverlay.Instance.ShowInterstitial(onClosed);
+                MarkFullscreenOpened();
+                MockAdOverlay.Instance.ShowInterstitial(TrackClose(onClosed));
                 return true;
             }
 
+            Action closeInterstitial = TrackClose(onClosed);
             interstitialAd.OnAdFullScreenContentClosed += () =>
             {
-                onClosed?.Invoke();
+                closeInterstitial();
                 LoadInterstitial();
             };
             interstitialAd.OnAdFullScreenContentFailed += error =>
             {
                 Log($"Interstitial failed to show: {error}");
-                onClosed?.Invoke();
+                closeInterstitial();
                 LoadInterstitial();
             };
+            MarkFullscreenOpened();
             interstitialAd.Show();
 
             Log("Interstitial Shown");
@@ -528,23 +583,26 @@ namespace TheVayuputra.Core
             if (UseMock)
             {
                 Log("[Mock] Rewarded shown");
-                MockAdOverlay.Instance.ShowRewarded(onRewarded, onClosed);
+                MarkFullscreenOpened();
+                MockAdOverlay.Instance.ShowRewarded(onRewarded, TrackClose(onClosed));
                 return true;
             }
 
             // A rewarded ad object is one-use. Reload it even when the player
             // closes/skips the video, otherwise future reward requests get stuck.
+            Action closeRewarded = TrackClose(onClosed);
             rewardedAd.OnAdFullScreenContentClosed += () =>
             {
-                onClosed?.Invoke();
+                closeRewarded();
                 LoadRewarded();
             };
             rewardedAd.OnAdFullScreenContentFailed += error =>
             {
                 Log($"Rewarded failed to show: {error}");
-                onClosed?.Invoke();
+                closeRewarded();
                 LoadRewarded();
             };
+            MarkFullscreenOpened();
             rewardedAd.Show(reward =>
             {
                 onRewarded?.Invoke(); // reward earned
@@ -569,6 +627,92 @@ namespace TheVayuputra.Core
 
                 rewardedAd = ad;
                 Log("Rewarded Loaded");
+            });
+        }
+
+        #endregion
+
+        #region App Open
+
+        public override bool IsReadyAppOpen()
+        {
+            if (!enableAppOpenAds)
+                return false;
+            if (UseMock)
+                return true;
+            if (appOpenAd == null || !appOpenAd.CanShowAd())
+            {
+                LoadAppOpen();
+                return false;
+            }
+            if (DateTime.UtcNow - appOpenLoadedAt > AppOpenLifetime)
+            {
+                Log("App open ad expired; loading a fresh one");
+                appOpenAd.Destroy();
+                appOpenAd = null;
+                LoadAppOpen();
+                return false;
+            }
+            return true;
+        }
+
+        public override bool ShowAppOpen(Action onClosed = null)
+        {
+            if (IsFullscreenAdShowing || !IsReadyAppOpen())
+            {
+                onClosed?.Invoke();
+                return false;
+            }
+
+            if (UseMock)
+            {
+                Log("[Mock] App open shown");
+                MarkFullscreenOpened();
+                MockAdOverlay.Instance.ShowAppOpen(TrackClose(onClosed));
+                return true;
+            }
+
+            // One-use: hand the ad over and preload the next one when it closes.
+            AppOpenAd ad = appOpenAd;
+            appOpenAd = null;
+            Action close = TrackClose(onClosed);
+            ad.OnAdFullScreenContentClosed += () =>
+            {
+                close();
+                ad.Destroy();
+                LoadAppOpen();
+            };
+            ad.OnAdFullScreenContentFailed += error =>
+            {
+                Log($"App open failed to show: {error}");
+                close();
+                ad.Destroy();
+                LoadAppOpen();
+            };
+            MarkFullscreenOpened();
+            ad.Show();
+            Log("App open shown");
+            return true;
+        }
+
+        private void LoadAppOpen()
+        {
+            if (!enableAppOpenAds || UseMock || appOpenLoading || appOpenAd != null ||
+                string.IsNullOrEmpty(appOpenAdUnitId) || !mobileAdsInitialized)
+                return;
+
+            appOpenLoading = true;
+            AppOpenAd.Load(appOpenAdUnitId, new AdRequest(), (ad, error) =>
+            {
+                appOpenLoading = false;
+                if (error != null || ad == null)
+                {
+                    Log($"App open load failed: {error}");
+                    return;
+                }
+                appOpenAd = ad;
+                appOpenLoadedAt = DateTime.UtcNow;
+                Log("App open loaded");
             });
         }
 

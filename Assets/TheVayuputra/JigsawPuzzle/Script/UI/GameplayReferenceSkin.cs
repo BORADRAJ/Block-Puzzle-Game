@@ -60,6 +60,16 @@ namespace JigsawPuzzleGame
         private RectTransform hintButton;
         private RectTransform completeLevelButton;
         private RectTransform magicHintButton;
+        // The existing appreciation text ("PERFECT!"); it gets its own strip between the header and the board.
+        private RectTransform appreciationText;
+        private const float AppreciationBand = 0.044f;
+
+        // Banner area: the real banner height (pixels) the current layout was built for, plus the last board fit so
+        // the layout can be redone when the banner loads, unloads or changes size mid-level.
+        private float layoutBannerPixels;
+        private Bounds fittedBoardBounds;
+        // Clear space between the banner (or the screen edge) and the controls, and between the controls and board.
+        private const float ControlsGap = 0.016f;
 
         private void Awake()
         {
@@ -118,9 +128,12 @@ namespace JigsawPuzzleGame
                     Bounds boardBounds = ConfigureBoardBackground(puzzleBounds);
                     ApplyResponsiveLayout(boardBounds.size.x / boardBounds.size.y);
                     FitPuzzleCamera(boardBounds);
+                    fittedBoardBounds = boardBounds;
                     puzzleFitted = true;
                 }
             }
+
+            UpdateBannerArea();
 
             if (skinReady &&
                 (layoutScreenWidth != Screen.width || layoutScreenHeight != Screen.height))
@@ -129,6 +142,37 @@ namespace JigsawPuzzleGame
                 puzzleFitted = false;
                 stableBoundsFrames = 0;
             }
+        }
+
+        /// <summary>The board's on-screen frame (used to centre notifications on the board).</summary>
+        public RectTransform BoardFrame => puzzleFrame;
+
+        /// <summary>
+        /// Redoes the layout when the banner appears, disappears or changes size. Waits until no finger is down so
+        /// nothing moves under a drag or a tap. Uses the stored board bounds, never the pieces' current positions.
+        /// </summary>
+        private void UpdateBannerArea()
+        {
+            if (!skinReady || Input.GetMouseButton(0) || Input.touchCount > 0)
+                return;
+            if (Mathf.Abs(CurrentBannerPixels() - layoutBannerPixels) < 1f)
+                return;
+
+            if (puzzleFitted && fittedBoardBounds.size.y > 0.01f)
+            {
+                ApplyResponsiveLayout(fittedBoardBounds.size.x / fittedBoardBounds.size.y);
+                FitPuzzleCamera(fittedBoardBounds);
+            }
+            else
+            {
+                ApplyResponsiveLayout(BoardPanelAspect);
+            }
+        }
+
+        private static float CurrentBannerPixels()
+        {
+            AdsManagerBase ads = AdsManagerBase.Instance as AdsManagerBase;
+            return ads != null ? Mathf.Max(0f, ads.VisibleBannerHeightPixels) : 0f;
         }
 
         private void OnRectTransformDimensionsChange()
@@ -212,6 +256,8 @@ namespace JigsawPuzzleGame
             BuildHeader(root.transform, headerComponents);
             BuildPuzzleFrame(root.transform);
             BuildBottomControls(root.transform, finalReference);
+            FeedbackAnimation feedback = GetComponentInChildren<FeedbackAnimation>(true);
+            appreciationText = feedback != null ? feedback.transform as RectTransform : null;
             skinReady = true;
             ApplyResponsiveLayout(BoardPanelAspect);
         }
@@ -348,14 +394,16 @@ namespace JigsawPuzzleGame
 
             hintControlVisual = BuildSquareControl(parent, "HintVisual", "icon_bulb").rectTransform;
             magicHintControlVisual = BuildSquareControl(parent, "MagicHintVisual", "icon_wand").rectTransform;
+            BuildCountBadge(hintControlVisual);
+            BuildCountBadge(magicHintControlVisual);
 
-            // The bottom strip is left clear for the real banner ad.
+            // The bottom strip is left clear for the real banner ad (play screen only).
             Image footer = CreateSolidImage("FooterPanel", parent, new Color(1f, 1f, 1f, 0f));
             footerPanel = footer.rectTransform;
 
             hintButton = CreateHitButton("HintButton", parent, UseHint);
             completeLevelButton = CreateHitButton("CompleteLevelButton", parent, CompleteLevelByRewardedAd);
-            magicHintButton = CreateHitButton("MagicHintButton", parent, UseHint);
+            magicHintButton = CreateHitButton("MagicHintButton", parent, UseMagicHint);
         }
 
         /// <summary>Cream square button with a purple frame, the icon to the right and an AD badge (hint / magic hint).</summary>
@@ -367,6 +415,46 @@ namespace JigsawPuzzleGame
             Image badge = CreateHudImage("AdBadge", square.transform, "ad_badge");
             Fill(badge.rectTransform, 0.08f, 0.10f, 0.54f, 0.56f);
             return square;
+        }
+
+        /// <summary>The booster's quantity, in the AD badge's place while the player owns any.</summary>
+        private void BuildCountBadge(RectTransform control)
+        {
+            Image badge = CreateHudImage("CountBadge", control, "num_tile_blue");
+            Fill(badge.rectTransform, 0.08f, 0.08f, 0.50f, 0.50f);
+            TextMeshProUGUI number = CreateText("Number", badge.transform, string.Empty, 52f);
+            Fill(number.rectTransform, 0.06f, 0.08f, 0.94f, 0.92f);
+            number.fontStyle = FontStyles.Bold;
+            number.fontSizeMin = 16f;
+            number.textWrappingMode = TextWrappingModes.NoWrap;
+            number.color = Color.white;
+            badge.gameObject.SetActive(false);
+        }
+
+        /// <summary>Shows the owned quantity on the booster buttons (they share one inventory), or the AD badge at zero.</summary>
+        public void SetBoosterCount(int count)
+        {
+            SetBoosterCount(hintControlVisual, count);
+            SetBoosterCount(magicHintControlVisual, count);
+        }
+
+        private static void SetBoosterCount(RectTransform control, int count)
+        {
+            if (control == null)
+                return;
+            Transform badge = control.Find("CountBadge");
+            badge.GetComponentInChildren<TextMeshProUGUI>(true).text = count > 99 ? "99+" : count.ToString();
+            badge.gameObject.SetActive(count > 0);
+            control.Find("AdBadge").gameObject.SetActive(count <= 0);
+        }
+
+        /// <summary>The button a booster is collected into.</summary>
+        public RectTransform BoosterSlot(bool magic) => magic ? magicHintControlVisual : hintControlVisual;
+
+        public Sprite BoosterIcon(bool magic)
+        {
+            RectTransform slot = BoosterSlot(magic);
+            return slot != null ? slot.Find("Icon").GetComponent<Image>().sprite : null;
         }
 
         private void ApplyResponsiveLayout(float requestedPuzzleAspect)
@@ -408,19 +496,26 @@ namespace JigsawPuzzleGame
             PlaceWithinSafe(rightHeaderSeparator, column, 0.783f, 0.30f, 0.795f, 0.72f, headerBottom, top);
             PlaceWithinSafe(settingsButton, column, 0.826f, 0.14f, 0.965f, 0.84f, headerBottom, top);
 
-            float footerBottom = bottom + safeHeight * 0.008f;
-            float footerTop = footerBottom + safeHeight * 0.058f;
-            float controlsBottom = footerTop + safeHeight * 0.008f;
-            float controlsTop = controlsBottom + safeHeight * 0.105f;
-            PlaceAnchored(footerPanel, safe.xMin + safeWidth * 0.02f, footerBottom,
-                safe.xMax - safeWidth * 0.02f, footerTop);
+            // Reserved banner area: exactly as tall as the banner really is (nothing while it is hidden or not loaded),
+            // measured up from the safe area, where the ad SDK anchors it. The controls start a clear gap above it.
+            layoutBannerPixels = CurrentBannerPixels();
+            float footerBottom = bottom;
+            float footerTop = footerBottom + Mathf.Min(layoutBannerPixels / Screen.height, safeHeight * 0.2f);
+            PlaceAnchored(footerPanel, safe.xMin, footerBottom, safe.xMax, footerTop);
+
+            // Compact, evenly spaced row: one wide button and two squares (equal gaps between all three). The row is
+            // as tall as a square button, so the art keeps its shape on every aspect ratio.
+            const float squareWidth = 0.158f;
+            float controlsHeight = Mathf.Min(safeHeight * 0.088f, columnWidth * squareWidth * screenAspect * 1.04f);
+            float controlsBottom = footerTop + safeHeight * ControlsGap;
+            float controlsTop = controlsBottom + controlsHeight;
 
             float completeLeft = column.xMin + columnWidth * 0.040f;
-            float completeRight = column.xMin + columnWidth * 0.515f;
-            float hintLeft = column.xMin + columnWidth * 0.566f;
-            float hintRight = column.xMin + columnWidth * 0.742f;
-            float magicLeft = column.xMin + columnWidth * 0.781f;
-            float magicRight = column.xMin + columnWidth * 0.960f;
+            float completeRight = column.xMin + columnWidth * 0.510f;
+            float hintLeft = column.xMin + columnWidth * 0.577f;
+            float hintRight = hintLeft + columnWidth * squareWidth;
+            float magicLeft = column.xMin + columnWidth * 0.802f;
+            float magicRight = magicLeft + columnWidth * squareWidth;
             PlaceAnchored(bottomControls, completeLeft, controlsBottom, completeRight, controlsTop);
             PlaceAnchored(hintControlVisual, hintLeft, controlsBottom, hintRight, controlsTop);
             PlaceAnchored(magicHintControlVisual, magicLeft, controlsBottom, magicRight, controlsTop);
@@ -432,7 +527,8 @@ namespace JigsawPuzzleGame
             // the full safe width minus a slim side margin (previously capped at
             // 68% of the width). The aspect fit below never stretches the art.
             float slotBottom = controlsTop + safeHeight * 0.010f;
-            float slotTop = headerBottom - safeHeight * 0.014f;
+            float appreciationBand = appreciationText != null ? safeHeight * AppreciationBand : 0f;
+            float slotTop = headerBottom - safeHeight * 0.014f - appreciationBand;
             float slotHeight = Mathf.Max(0.1f, slotTop - slotBottom);
             float sideMargin = Mathf.Min(safeWidth * 0.03f, safeHeight / screenAspect * 0.03f);
             float slotWidth = Mathf.Max(0.1f, safeWidth - sideMargin * 2f);
@@ -462,6 +558,16 @@ namespace JigsawPuzzleGame
             // This avoids colored side bars without stretching the puzzle image.
             PlaceAnchored(leftGutter, safe.xMin, frameRect.yMin, frameRect.xMin, frameRect.yMax);
             PlaceAnchored(rightGutter, frameRect.xMax, frameRect.yMin, safe.xMax, frameRect.yMax);
+
+            // Upper-right, right above the board: never over the board, header or timer on any aspect ratio.
+            if (appreciationText != null)
+            {
+                float bandBottom = frameRect.yMax + safeHeight * 0.003f;
+                float bandTop = Mathf.Min(bandBottom + appreciationBand, headerBottom - safeHeight * 0.004f);
+                float right = Mathf.Min(frameRect.xMax, safe.xMax - safeWidth * 0.02f);
+                float left = right - Mathf.Max(safeWidth * 0.5f, 0.1f);
+                PlaceAnchored(appreciationText, Mathf.Max(left, safe.xMin), bandBottom, right, bandTop);
+            }
         }
 
         private static Rect GetNormalizedSafeArea()
@@ -692,6 +798,11 @@ namespace JigsawPuzzleGame
         private void UseHint()
         {
             manager?.OnHintClick();
+        }
+
+        private void UseMagicHint()
+        {
+            manager?.OnMagicHintClick();
         }
 
         private void CompleteLevelByRewardedAd()

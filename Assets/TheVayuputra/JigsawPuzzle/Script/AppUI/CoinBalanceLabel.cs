@@ -12,23 +12,35 @@ namespace JigsawPuzzleGame.AppUI
         private void Awake()
         {
             label = GetComponent<TMP_Text>();
+            ApplyGlobalCoinTypography();
         }
 
         private void OnEnable()
         {
-            CurrencyManager.BalanceChanged += Show;
-            Show(CurrencyManager.Balance);
+            ApplyGlobalCoinTypography();
+            CoinCollectionManager.DisplayChanged += Show;
+            Show(CoinCollectionManager.DisplayBalance);
         }
 
         private void OnDisable()
         {
-            CurrencyManager.BalanceChanged -= Show;
+            CoinCollectionManager.DisplayChanged -= Show;
         }
 
         private void Show(int balance)
         {
             if (label != null)
                 label.text = balance.ToString("N0");
+        }
+
+        private void ApplyGlobalCoinTypography()
+        {
+            if (label == null || UiKit.BoldFont == null)
+                return;
+
+            label.font = UiKit.BoldFont;
+            label.fontSharedMaterial = UiKit.BoldFont.material;
+            label.fontStyle = FontStyles.Normal;
         }
     }
 }

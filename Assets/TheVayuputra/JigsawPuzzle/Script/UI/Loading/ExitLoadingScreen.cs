@@ -49,7 +49,8 @@ namespace JigsawPuzzleGame
             UiKit.Stretch((RectTransform)badgeBox.GetChild(0));
 
             titleBox = UiKit.NewRect("Title", safe);
-            TextMeshProUGUI title = Label("Text", titleBox, 100f, 56f, Color.white, Ink, 0.28f);
+            TextMeshProUGUI title = Label("Text", titleBox, 96f, 56f, Color.white, Ink, 0.28f);
+            Style(title, Color.white, Ink, 0.28f, new Color32(60, 20, 110, 220), 0.9f, 0f, 0.04f);
             title.text = "Returning to Home";
 
             houseBox = UiKit.NewRect("House", safe);
@@ -63,10 +64,7 @@ namespace JigsawPuzzleGame
             messageBox = UiKit.NewRect("Message", safe);
             MessageText = Label("Text", messageBox, 64f, 36f, Ink, Color.white, 0.14f);
 
-            BuildBar(safe, "Gameplay/bar_track_purple", "Gameplay/bar_fill_yellow",
-                new Color32(170, 110, 240, 255), new Color32(110, 60, 190, 255),
-                new Color32(255, 220, 70, 255), new Color32(255, 160, 20, 255),
-                0.035f, 0.2f, Color.white, new Color32(90, 40, 160, 255));
+            BuildPurpleBar(safe);
 
             hopRow = BuildHoppingPieces(safe, "Hopping",
                 new[] { Art("Gameplay/piece_pink"), Art("Gameplay/piece_blue"), Art("Gameplay/piece_green") },

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using DG.Tweening;
@@ -12,6 +13,10 @@ namespace TheVayuputra.Core
 
         public UnityEvent onOpen;
         public UnityEvent onClose;
+
+        /// <summary>Raised when any popup starts opening/closing via Open()/Close() (used for UI sound).</summary>
+        public static event Action<VayuPopup> AnyOpened;
+        public static event Action<VayuPopup> AnyClosed;
 
         public List<VPObject> lPObjects;
 
@@ -51,6 +56,7 @@ namespace TheVayuputra.Core
 
             isOpen = true;
             VayuPopupManager.intance.AddToOpenPopup(this);
+            AnyOpened?.Invoke(this);
             KillSequences();
             openSequence = DOTween.Sequence();
             for (int i = 0; i < lPObjects.Count; i++)
@@ -85,6 +91,7 @@ namespace TheVayuputra.Core
             });
 
             VayuPopupManager.intance.RemoveToOpenPopup(this);
+            AnyClosed?.Invoke(this);
         }
 
         // =========================

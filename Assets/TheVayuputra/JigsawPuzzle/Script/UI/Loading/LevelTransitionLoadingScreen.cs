@@ -60,7 +60,8 @@ namespace JigsawPuzzleGame
                 ribbon.preserveAspect = false;
             }
             UiKit.Stretch(ribbon.rectTransform);
-            ribbonText = Label("Text", ribbonBox, 80f, 40f, Color.white, Ink, 0.28f);
+            ribbonText = Label("Text", ribbonBox, 78f, 40f, Color.white, Ink, 0.28f);
+            Style(ribbonText, Color.white, Ink, 0.28f, new Color32(50, 14, 100, 220), 0.8f, 0f, 0.03f);
             ribbonText.rectTransform.anchorMin = new Vector2(0.17f, 0.22f);
             ribbonText.rectTransform.anchorMax = new Vector2(0.83f, 0.86f);
 
@@ -86,15 +87,13 @@ namespace JigsawPuzzleGame
 
             messageBox = UiKit.NewRect("Message", safe);
             MessageText = Label("Text", messageBox, 76f, 40f, Color.white, Ink, 0.26f);
+            Style(MessageText, Color.white, Ink, 0.26f, new Color32(50, 14, 100, 220), 0.85f, 0f, 0.03f);
 
             hintBox = UiKit.NewRect("Tip", safe);
             HintGroup = hintBox.gameObject.AddComponent<CanvasGroup>();
             HintText = Label("Text", hintBox, 50f, 30f, new Color32(255, 248, 225, 255), Ink, 0.22f);
 
-            BuildBar(safe, "Gameplay/bar_track_purple", "Gameplay/bar_fill_yellow",
-                new Color32(170, 110, 240, 255), new Color32(110, 60, 190, 255),
-                new Color32(255, 220, 70, 255), new Color32(255, 160, 20, 255),
-                0.035f, 0.2f, Color.white, new Color32(90, 40, 160, 255));
+            BuildPurpleBar(safe);
 
             hopRow = BuildHoppingPieces(safe, "Hopping",
                 new[] { Art("Gameplay/piece_pink"), Art("Gameplay/piece_blue"), Art("Gameplay/piece_green") },

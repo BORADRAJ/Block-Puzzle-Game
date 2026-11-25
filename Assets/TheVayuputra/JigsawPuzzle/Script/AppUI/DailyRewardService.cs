@@ -61,7 +61,7 @@ namespace JigsawPuzzleGame
         }
 
         /// <summary>Grants today's reward exactly once. Returns false if it was already claimed today.</summary>
-        public static bool TryClaim(out EconomySettings.DailyReward reward)
+        public static bool TryClaim(out EconomySettings.DailyReward reward, RectTransform from = null)
         {
             reward = default;
             Status status = GetStatus();
@@ -73,7 +73,7 @@ namespace JigsawPuzzleGame
             // Record the claim before granting so a re-entrant or repeated call cannot grant twice.
             PlayerPrefs.SetInt(LastClaimDayKey, Today);
             PlayerPrefs.SetInt(StreakKey, status.TodayIndex + 1);
-            CurrencyManager.AddCoins(reward.coins);
+            CoinCollectionManager.Collect(reward.coins, from); // saves once + coin animation
             if (reward.hints > 0)
                 GameData.Hint.Value += reward.hints;
             PlayerPrefs.Save();

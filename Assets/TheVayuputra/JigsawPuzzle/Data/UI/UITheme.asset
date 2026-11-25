@@ -34,4 +34,4 @@ MonoBehaviour:
   buttonCornerPadding: 24
   minTouchSize: 128
   bottomNavHeight: 280
-  bannerReserveHeight: 110
+  bannerReserveHeight: 0

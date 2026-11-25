@@ -62,7 +62,7 @@ namespace JigsawPuzzleGame.AppUI
 
         private void OnFreeCoins()
         {
-            if (EventRewardService.TryClaimFreeCoins())
+            if (EventRewardService.TryClaimFreeCoins((RectTransform)freeCoinsButton.transform))
                 ShowNotice($"+{EventRewardService.FreeCoinsAmount} coins!");
         }
 
@@ -80,7 +80,7 @@ namespace JigsawPuzzleGame.AppUI
             bool started = AdsManagerBase.Instance.ShowRewarded(() => rewarded = true, () =>
             {
                 adPending = false;
-                if (rewarded && EventRewardService.GrantAdCoins())
+                if (rewarded && EventRewardService.GrantAdCoins((RectTransform)watchAdButton.transform))
                     ShowNotice($"+{EventRewardService.AdCoinsAmount} coins!");
                 Refresh();
             });

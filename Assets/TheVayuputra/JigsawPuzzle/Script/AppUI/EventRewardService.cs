@@ -52,11 +52,11 @@ namespace JigsawPuzzleGame
 
         public static bool CanClaimFreeCoins => PlayerPrefs.GetInt(FreeCoinsDayKey, int.MinValue) != Today;
 
-        public static bool TryClaimFreeCoins()
+        public static bool TryClaimFreeCoins(RectTransform from = null)
         {
             if (!CanClaimFreeCoins) return false;
             PlayerPrefs.SetInt(FreeCoinsDayKey, Today);
-            CurrencyManager.AddCoins(FreeCoinsAmount);
+            CoinCollectionManager.Collect(FreeCoinsAmount, from);
             PlayerPrefs.Save();
             Changed?.Invoke();
             return true;
@@ -70,13 +70,13 @@ namespace JigsawPuzzleGame
         public static bool CanWatchAdForCoins => AdCoinsWatchedToday < AdCoinsDailyLimit;
 
         /// <summary>Call only after the rewarded ad reported a reward.</summary>
-        public static bool GrantAdCoins()
+        public static bool GrantAdCoins(RectTransform from = null)
         {
             if (!CanWatchAdForCoins) return false;
             int count = AdCoinsWatchedToday + 1;
             PlayerPrefs.SetInt(AdCoinsDayKey, Today);
             PlayerPrefs.SetInt(AdCoinsCountKey, count);
-            CurrencyManager.AddCoins(AdCoinsAmount);
+            CoinCollectionManager.Collect(AdCoinsAmount, from);
             PlayerPrefs.Save();
             Changed?.Invoke();
             return true;
@@ -103,11 +103,11 @@ namespace JigsawPuzzleGame
         }
 
         /// <summary>Uses today's free spin (if <paramref name="free"/>) and grants the prize at <paramref name="index"/>.</summary>
-        public static void GrantSpin(int index, bool free)
+        public static void GrantSpin(int index, bool free, RectTransform from = null)
         {
             if (free) PlayerPrefs.SetInt(FreeSpinDayKey, Today);
             SpinPrize prize = Wheel[Mathf.Clamp(index, 0, Wheel.Length - 1)];
-            if (prize.coins > 0) CurrencyManager.AddCoins(prize.coins);
+            if (prize.coins > 0) CoinCollectionManager.Collect(prize.coins, from);
             if (prize.hints > 0) GameData.Hint.Value += prize.hints;
             PlayerPrefs.Save();
             Changed?.Invoke();

@@ -27,7 +27,7 @@ namespace JigsawPuzzleGame.EditorTools
             themeSo.FindProperty("buttonSize").floatValue = 36f;
             themeSo.FindProperty("minTouchSize").floatValue = 128f;
             themeSo.FindProperty("bottomNavHeight").floatValue = 280f;
-            themeSo.FindProperty("bannerReserveHeight").floatValue = 110f;
+            themeSo.FindProperty("bannerReserveHeight").floatValue = 0f; // no banner ad on app screens
             themeSo.ApplyModifiedPropertiesWithoutUndo();
 
             Sprite round = AppUiSpriteFactory.RoundRect;
@@ -122,8 +122,10 @@ namespace JigsawPuzzleGame.EditorTools
 
                 GameObject amount = CreateText(go, "Amount", "100", theme, 54f, TextAlignmentOptions.Center);
                 TextMeshProUGUI amountTmp = amount.GetComponent<TextMeshProUGUI>();
+                if (UiKit.BoldFont != null)
+                    amountTmp.font = UiKit.BoldFont;
                 amountTmp.color = new Color32(0x5C, 0x32, 0x16, 255);
-                amountTmp.fontStyle = FontStyles.Bold;
+                amountTmp.fontStyle = FontStyles.Normal;
                 amountTmp.textWrappingMode = TextWrappingModes.NoWrap;
                 amountTmp.overflowMode = TextOverflowModes.Overflow;
                 RectTransform amountRect = amount.GetComponent<RectTransform>();

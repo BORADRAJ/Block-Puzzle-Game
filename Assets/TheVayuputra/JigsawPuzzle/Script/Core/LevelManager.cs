@@ -310,6 +310,9 @@ namespace JigsawPuzzleGame
             solveLevelCoroutine = StartCoroutine(SolveCurrentLevelRoutine(moveDurationPerPiece));
         }
 
+        /// <summary>True while pieces are being placed automatically.</summary>
+        public bool IsAutoSolving => solveLevelCoroutine != null;
+
         /// <summary>Auto-places pieces only until the requested total puzzle completion is reached.</summary>
         public void SolveCurrentLevelToPercent(float targetPercent, float moveDurationPerPiece = 0.15f)
         {

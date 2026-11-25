@@ -35,7 +35,10 @@ namespace JigsawPuzzleGame.AppUI
         private static void Close()
         {
             if (AppNavigator.Instance != null && AppNavigator.Instance.PopupHost != null)
-                AppNavigator.Instance.PopupHost.CloseTop();
+            {
+                AppPopupHost host = AppNavigator.Instance.PopupHost;
+                host.Close(AppPopupId.Offers);
+            }
         }
     }
 }

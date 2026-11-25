@@ -56,6 +56,7 @@ namespace JigsawPuzzleGame
             // Listen to GameData changes
             GameData.MusicOn.AddListener(OnMusicToggle);
             GameData.VibrationOn.AddListener(OnVibrateToggle);
+            UIAudioManager.RegisterClip(uiClickSfxClip, sfxVolume);
             ApplyInitialSettings();
         }
         private void OnDestroy()
@@ -104,9 +105,10 @@ namespace JigsawPuzzleGame
                 return;
             sfxSource.PlayOneShot(clip, sfxVolume);
         }
+        /// <summary>UI taps are owned by UIAudioManager (centralized + debounced); kept for old callers.</summary>
         public void PlayUIClickSFX()
         {
-            PlaySFX(uiClickSfxClip);
+            UIAudioManager.PlayTap();
         }
         // ---------------- GAMEPLAY SFX ----------------
 

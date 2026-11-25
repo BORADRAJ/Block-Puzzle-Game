@@ -44,6 +44,24 @@ namespace TheVayuputra.Core
 
         // ------------------------------------------------------------------ banner
 
+        /// <summary>Placeholder banner height in canvas units; change it to try other banner sizes in the editor.</summary>
+        public static float BannerHeightUnits = 150f;
+
+        /// <summary>On-screen height of the placeholder banner in pixels (0 while hidden).</summary>
+        public float BannerHeightPixels
+        {
+            get
+            {
+                if (bannerBar == null || !bannerBar.gameObject.activeInHierarchy)
+                    return 0f;
+                if (!Mathf.Approximately(bannerBar.sizeDelta.y, BannerHeightUnits))
+                    bannerBar.sizeDelta = new Vector2(0f, BannerHeightUnits);
+                return bannerBar.rect.height * bannerBar.lossyScale.y;
+            }
+        }
+
+        private RectTransform bannerBar;
+
         public void SetBannerVisible(bool visible)
         {
             if (banner == null)
@@ -83,6 +101,11 @@ namespace TheVayuputra.Core
         public void ShowInterstitial(Action onClosed)
         {
             StartFullscreen("TEST INTERSTITIAL AD", 3, false, null, onClosed);
+        }
+
+        public void ShowAppOpen(Action onClosed)
+        {
+            StartFullscreen("TEST APP OPEN AD", 2, false, null, onClosed);
         }
 
         public void ShowRewarded(Action onRewarded, Action onClosed)
@@ -198,8 +221,9 @@ namespace TheVayuputra.Core
             rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(1f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(0f, 150f);
+            rt.sizeDelta = new Vector2(0f, BannerHeightUnits);
             rt.anchoredPosition = Vector2.zero;
+            bannerBar = rt;
 
             Image badge = Panel("Badge", bar.transform, new Color32(255, 170, 0, 255), false);
             Fill(badge.rectTransform, 0.01f, 0.58f, 0.09f, 0.95f);

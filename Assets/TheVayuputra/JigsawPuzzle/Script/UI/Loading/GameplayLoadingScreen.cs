@@ -71,16 +71,14 @@ namespace JigsawPuzzleGame
             UiKit.Stretch(pieceArt);
 
             messageBox = UiKit.NewRect("Message", safe);
-            MessageText = Label("Text", messageBox, 112f, 60f, Ink, Color.white, 0.12f);
+            MessageText = Label("Text", messageBox, 108f, 60f, Ink, Color.white, 0f);
+            Style(MessageText, Ink, new Color32(255, 255, 255, 255), 0.12f, new Color32(60, 18, 120, 90), 0.7f, 0.25f, 0.04f);
 
-            BuildBar(safe, "Gameplay/bar_track_purple", "Gameplay/bar_fill_yellow",
-                new Color32(170, 110, 240, 255), new Color32(110, 60, 190, 255),
-                new Color32(255, 220, 70, 255), new Color32(255, 160, 20, 255),
-                0.035f, 0.2f, Color.white, new Color32(90, 40, 160, 255));
+            BuildPurpleBar(safe);
 
             hintBox = UiKit.NewRect("Tip", safe);
             HintGroup = hintBox.gameObject.AddComponent<CanvasGroup>();
-            HintText = Label("Text", hintBox, 52f, 32f, TipInk, Color.white, 0f);
+            HintText = Label("Text", hintBox, 46f, 30f, TipInk, Color.white, 0f);
 
             tipMarker = UiKit.NewRect("TipMarker", safe);
             Sprite line = UiKit.Rounded("loading_tip_line", 32, 8, new Color32(150, 110, 220, 255),
