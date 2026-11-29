@@ -28,6 +28,7 @@ namespace JigsawPuzzleGame
         private Action startAction;
         private Tween startPulse;
         private Tween layoutTween;
+        private Tween adPulse;
         private bool entered;
 
         public override RectTransform AdArea => adArea;
@@ -159,10 +160,14 @@ namespace JigsawPuzzleGame
 
         public override void ApplyLayout(bool withAdArea)
         {
+            // The ad slot runs down from the top. On short screens it grows until the whole native template fits
+            // (media, headline and install button), and the logo moves down under it.
+            float adBottom = withAdArea ? AdSlotBottom(DefaultAdBottom) : DefaultAdBottom;
+            float logoTop = Mathf.Min(0.6f, adBottom - 0.03f);
             Vector2 logoMin = withAdArea ? new Vector2(0.1f, 0.31f) : new Vector2(0.07f, 0.44f);
-            Vector2 logoMax = withAdArea ? new Vector2(0.9f, 0.6f) : new Vector2(0.93f, 0.8f);
+            Vector2 logoMax = withAdArea ? new Vector2(0.9f, logoTop) : new Vector2(0.93f, 0.8f);
             adArea.gameObject.SetActive(withAdArea);
-            UiKit.Box(adArea, 0.0f, 0.63f, 1.0f, 0.965f);
+            UiKit.Box(adArea, 0.0f, adBottom, 1.0f, AdTop);
 
             // While visible (ad failed, or Play tapped) the logo glides to its new place instead of jumping.
             layoutTween?.Kill();
@@ -188,6 +193,28 @@ namespace JigsawPuzzleGame
             UiKit.Box(startBox, 0.21f, 0.1f, 0.79f, 0.2f);
         }
 
+        private const float AdTop = 0.965f;
+        private const float DefaultAdBottom = 0.63f;
+        // Keeps at least this much of the screen for the logo (0.31 up) above the loading bar and Play button.
+        private const float LowestAdBottom = 0.47f;
+
+        /// <summary>Bottom edge (fraction of the safe area) that gives the native ad the height it needs.</summary>
+        private float AdSlotBottom(float preferred)
+        {
+            TheVayuputra.Core.AdsManagerBase ads = TheVayuputra.Core.AdsManagerBase.Instance as TheVayuputra.Core.AdsManagerBase;
+            RectTransform safe = adArea != null ? adArea.parent as RectTransform : null;
+            if (ads == null || safe == null)
+                return preferred;
+
+            float needPx = ads.NativeOverlayMinHeightPixels;
+            float safePx = safe.rect.height * safe.lossyScale.y; // overlay canvas: world units are pixels
+            if (needPx <= 0f || safePx <= 1f)
+                return preferred;
+
+            float bottom = AdTop - needPx / safePx;
+            return Mathf.Clamp(Mathf.Min(preferred, bottom), LowestAdBottom, preferred);
+        }
+
         protected override void StartAmbient()
         {
             Track(spinner.DOLocalRotate(new Vector3(0f, 0f, -360f), 1.1f, RotateMode.FastBeyond360).SetEase(Ease.Linear).SetLoops(-1));
@@ -207,6 +234,7 @@ namespace JigsawPuzzleGame
             entered = false;
             base.Enter(kind, withAdArea);
             entered = true;
+            HighlightAdMessage(kind == LoadingKind.Advertisement);
         }
 
         public override void Exit()
@@ -214,7 +242,34 @@ namespace JigsawPuzzleGame
             entered = false;
             layoutTween?.Kill();
             startPulse?.Kill();
+            HighlightAdMessage(false);
             base.Exit();
+        }
+
+        /// <summary>
+        /// "Loading Advertisement..." in the logo's gold (yellow to orange, keeping the dark outline) with a soft
+        /// pulse, so the player clearly sees an ad is on its way. Launch texts stay white.
+        /// </summary>
+        private void HighlightAdMessage(bool on)
+        {
+            if (MessageText == null)
+                return;
+            adPulse?.Kill();
+            adPulse = null;
+            MessageText.enableVertexGradient = on;
+            if (on)
+            {
+                MessageText.colorGradient = new VertexGradient(new Color32(255, 240, 96, 255), new Color32(255, 240, 96, 255),
+                    new Color32(255, 160, 24, 255), new Color32(255, 160, 24, 255));
+                RectTransform box = (RectTransform)MessageText.transform.parent;
+                box.localScale = Vector3.one;
+                adPulse = box.DOScale(1.06f, 0.55f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
+            }
+            else
+            {
+                MessageText.colorGradient = new VertexGradient(Color.white);
+                ((RectTransform)MessageText.transform.parent).localScale = Vector3.one;
+            }
         }
 
         // ------------------------------------------------------------------ Play button

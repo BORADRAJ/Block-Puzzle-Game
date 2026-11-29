@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TheVayuputra.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace JigsawPuzzleGame
 {
@@ -11,6 +12,31 @@ namespace JigsawPuzzleGame
         [SerializeField] private CollectionPieceUI piecePrefab;
 
         private readonly List<CollectionPieceUI> pieceSlots = new List<CollectionPieceUI>();
+
+        private GridLayoutGroup grid;
+        private Vector2 designCell;
+
+        /// <summary>Cards keep their design size, and shrink (same shape) when two columns do not fit a narrow screen.</summary>
+        private void LateUpdate()
+        {
+            if (pieceParent == null)
+                return;
+            if (grid == null)
+            {
+                grid = pieceParent.GetComponent<GridLayoutGroup>();
+                if (grid == null)
+                    return;
+                designCell = grid.cellSize;
+            }
+            RectTransform view = pieceParent.parent as RectTransform;
+            if (view == null || view.rect.width < 10f || grid.constraint != GridLayoutGroup.Constraint.FixedColumnCount)
+                return;
+            int columns = Mathf.Max(1, grid.constraintCount);
+            float room = view.rect.width - grid.padding.horizontal - grid.spacing.x * (columns - 1);
+            float width = Mathf.Min(designCell.x, Mathf.Floor(room / columns));
+            if (Mathf.Abs(width - grid.cellSize.x) > 0.5f)
+                grid.cellSize = designCell * (width / designCell.x);
+        }
 
         void Start()
         {

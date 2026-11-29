@@ -1,0 +1,15 @@
+# Project R8 keep rules (Player Settings > Publishing Settings > Custom Proguard File).
+# Only what R8 cannot see: Java code called by name from C#. Every SDK's own rules still apply
+# (Google Mobile Ads, UMP, Credential Manager, com.playcity.cloudsave, Unity player).
+
+# Unity IAP 5 calls Google Play Billing from C# by class and method name (JNI) and implements its
+# listener interfaces with AndroidJavaProxy; R8 cannot see those calls.
+-keep class com.android.billingclient.api.** { *; }
+
+# Unity IAP reads the advertising ID by name.
+-keep class com.google.android.gms.ads.identifier.AdvertisingIdClient { public *; }
+-keep class com.google.android.gms.ads.identifier.AdvertisingIdClient$Info { public *; }
+
+# Readable Java stack traces in Play Console (the mapping file goes into the AAB).
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

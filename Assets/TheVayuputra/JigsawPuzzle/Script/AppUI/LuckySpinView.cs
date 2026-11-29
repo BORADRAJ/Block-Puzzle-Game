@@ -24,6 +24,7 @@ namespace JigsawPuzzleGame.AppUI
 
         private bool spinning;
         private float noticeUntil;
+        private int shownMinutes = -1;
         private Tween spinTween;
 
         private void Awake()
@@ -48,7 +49,12 @@ namespace JigsawPuzzleGame.AppUI
             if (timerRow != null && timerRow.activeSelf)
             {
                 var t = EventRewardService.TimeToNextFreeSpin;
-                timerLabel.text = $"{(int)t.TotalHours}h {t.Minutes:00}m";
+                int minutes = (int)t.TotalMinutes;
+                if (minutes != shownMinutes) // a new text once a minute, not every frame
+                {
+                    shownMinutes = minutes;
+                    timerLabel.text = $"{(int)t.TotalHours}h {t.Minutes:00}m";
+                }
                 if (EventRewardService.HasFreeSpin) Refresh();
             }
             if (notice != null && notice.alpha > 0f && Time.unscaledTime > noticeUntil)

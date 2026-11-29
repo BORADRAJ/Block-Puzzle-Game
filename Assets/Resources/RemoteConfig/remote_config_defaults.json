@@ -1,0 +1,97 @@
+{
+  "conditions": [
+    {
+      "name": "Ads Flow AB Variant B",
+      "expression": "app.id == '1:891441192685:android:ef95d421c59c9bfff236e4'",
+      "tagColor": "GREEN"
+    }
+  ],
+  "parameters": {
+    "IntertitialTimeInSec": {
+      "defaultValue": {
+        "value": "10"
+      },
+      "valueType": "NUMBER"
+    },
+    "firsttime_AppOpen_ad": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN"
+    },
+    "firsttime_intertitial_ad": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "true = intertitial On & false = intertitial Off",
+      "valueType": "BOOLEAN"
+    },
+    "banner_ad_show": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "true=On Banner ad false=Off Banner ad",
+      "valueType": "BOOLEAN"
+    },
+    "int_rw_internal": {
+      "defaultValue": {
+        "value": "1"
+      },
+      "description": "1",
+      "valueType": "STRING"
+    },
+    "start_intertitial_ad": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Game start intertital ad true =On & false = Off For common",
+      "valueType": "BOOLEAN"
+    },
+    "intertitial_ad_show": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN"
+    },
+    "build_version": {
+      "defaultValue": {
+        "value": "0.4.3"
+      },
+      "valueType": "STRING"
+    },
+    "starting_ad_flow": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Banner ad & Full ad flow On & Off",
+      "valueType": "BOOLEAN"
+    },
+    "appOpen_ad": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "common appopen ads ",
+      "valueType": "BOOLEAN"
+    },
+    "playareacountingad": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Grt job 1,2,3 ads",
+      "valueType": "BOOLEAN"
+    },
+    "waitTimeInSec": {
+      "defaultValue": {
+        "value": "10"
+      },
+      "valueType": "NUMBER"
+    },
+    "start_native": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Starting screen native ad true = On & false = Off",
+      "valueType": "BOOLEAN"
+    }
+  }
+}

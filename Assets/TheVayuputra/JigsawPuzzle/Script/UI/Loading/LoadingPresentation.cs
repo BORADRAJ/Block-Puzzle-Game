@@ -146,12 +146,13 @@ namespace JigsawPuzzleGame
         }
 
         /// <summary>Shows a tip with a soft cross-fade and starts cycling through tips.</summary>
-        public void ShowHint(string hint, bool instant = false)
+        /// <param name="pinned">Keep this line on screen instead of rotating to gameplay tips.</param>
+        public void ShowHint(string hint, bool instant = false, bool pinned = false)
         {
             if (HintText == null || HintGroup == null)
                 return;
 
-            cycleTips = TipInterval > 0f;
+            cycleTips = !pinned && TipInterval > 0f;
             nextTipAt = Time.unscaledTime + TipInterval;
             hintTween?.Kill();
 

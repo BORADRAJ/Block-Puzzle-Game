@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// Players/{uid}: one document per account, readable and writable only by that account.
+// The game client is never fully trusted: these rules check every write's owner, shape, version and limits.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /Players/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+
+      allow create: if isOwner(uid)
+                    && !('playerId' in request.resource.data.Profile)
+                    && validShape(request.resource.data)
+                    && validOwner(uid)
+                    && request.resource.data.SyncMetadata.revision == 1
+                    && request.resource.data.SyncMetadata.updatedAt == request.time
+                    && request.resource.data.Profile.createdAt == request.time
+                    && request.resource.data.Currency.purchasedCoins == 0
+                    && request.resource.data.Currency.coins <= 200000
+                    && request.resource.data.Boosters.hint <= 2000;
+
+      allow update: if isOwner(uid) && (syncUpdate(uid) || numberClaim(uid));
+
+      // Account deletion is done by a trusted server or the console.
+      allow delete: if false;
+    }
+
+    // Public player numbers (#1, #2, ...): the counter, and which account owns each number. Claimed in one write
+    // together with the profile's Profile.playerId; each rule checks the other documents of that same write.
+    match /Meta/players {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['next'])
+                    && request.resource.data.next == 2
+                    && getAfter(/databases/$(database)/documents/PlayerIds/1).data.uid == request.auth.uid;
+      allow update: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['next'])
+                    && request.resource.data.next == resource.data.next + 1
+                    && getAfter(/databases/$(database)/documents/PlayerIds/$(string(resource.data.next))).data.uid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /PlayerIds/{number} {
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['uid'])
+                    && request.resource.data.uid == request.auth.uid
+                    // the number the counter is at, and the counter moves past it in this same write
+                    && getAfter(/databases/$(database)/documents/Meta/players).data.next == int(number) + 1
+                    && (exists(/databases/$(database)/documents/Meta/players)
+                          ? get(/databases/$(database)/documents/Meta/players).data.next == int(number)
+                          : int(number) == 1)
+                    // and it becomes this account's one and only number
+                    && getAfter(/databases/$(database)/documents/Players/$(request.auth.uid)).data.Profile.playerId == int(number);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function syncUpdate(uid) {
+      return validShape(request.resource.data)
+                    && validOwner(uid)
+                    // the public number never changes once given
+                    && request.resource.data.Profile.get('playerId', 0) == resource.data.Profile.get('playerId', 0)
+                    // one step at a time, stamped by the server, never an older schema
+                    && request.resource.data.SyncMetadata.revision == resource.data.SyncMetadata.revision + 1
+                    && request.resource.data.SyncMetadata.updatedAt == request.time
+                    && request.resource.data.SyncMetadata.schemaVersion >= resource.data.SyncMetadata.schemaVersion
+                    && request.resource.data.Profile.createdAt == resource.data.Profile.createdAt
+                    // progress never goes back
+                    && request.resource.data.GameProgress.currentLevel >= resource.data.GameProgress.currentLevel
+                    && request.resource.data.GameProgress.completedLevels >= resource.data.GameProgress.completedLevels
+                    // purchases are written by a trusted server only
+                    && request.resource.data.Currency.purchasedCoins == resource.data.Currency.purchasedCoins
+                    // no impossible jumps
+                    && request.resource.data.Currency.coins <= resource.data.Currency.coins + 50000
+                    && request.resource.data.Boosters.hint <= resource.data.Boosters.hint + 500
+                    // a claimed reward cannot be un-claimed
+                    && request.resource.data.Rewards.dailyLastDay >= resource.data.Rewards.dailyLastDay
+                    && request.resource.data.Rewards.spinDay >= resource.data.Rewards.spinDay
+                    && request.resource.data.Rewards.freeCoinsAtTicks >= resource.data.Rewards.freeCoinsAtTicks;
+    }
+
+    // Only Profile.playerId is added, once, and PlayerIds records the same number for this account.
+    function numberClaim(uid) {
+      return !('playerId' in resource.data.Profile)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['Profile'])
+          && request.resource.data.Profile.diff(resource.data.Profile).affectedKeys().hasOnly(['playerId'])
+          && request.resource.data.Profile.playerId is int
+          && getAfter(/databases/$(database)/documents/PlayerIds/$(string(request.resource.data.Profile.playerId))).data.uid == uid;
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validOwner(uid) {
+      return request.resource.data.Profile.uid == uid
+          && request.resource.data.Profile.displayName is string
+          && request.resource.data.Profile.displayName.size() <= 100;
+    }
+
+    function validShape(d) {
+      return d.keys().hasOnly(['Profile', 'GameProgress', 'Currency', 'Boosters', 'Collections', 'Rewards', 'Settings', 'SyncMetadata'])
+          && d.keys().hasAll(['Profile', 'GameProgress', 'Currency', 'Boosters', 'Rewards', 'Settings', 'SyncMetadata'])
+          && d.GameProgress.currentLevel is int && d.GameProgress.currentLevel >= 1 && d.GameProgress.currentLevel <= 100000
+          && d.GameProgress.completedLevels is int && d.GameProgress.completedLevels >= 0
+          && d.Currency.coins is int && d.Currency.coins >= 0 && d.Currency.coins <= 100000000
+          && d.Currency.purchasedCoins is int
+          && d.Boosters.hint is int && d.Boosters.hint >= 0 && d.Boosters.hint <= 1000000
+          && d.Rewards.dailyLastDay is int && d.Rewards.spinDay is int && d.Rewards.freeCoinsAtTicks is int
+          && d.Rewards.claims is map && d.Rewards.claims.size() <= 200
+          && d.Settings.language is string && d.Settings.language.size() <= 8
+          && d.SyncMetadata.schemaVersion is int
+          && d.SyncMetadata.devices is map && d.SyncMetadata.devices.size() <= 12;
+    }
+  }
+}

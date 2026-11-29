@@ -12,7 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1c38b30a3ac47a46abebece4ff96f35, type: 3}
   m_Name: Level_9
   m_EditorClassIdentifier: 
-  sourceImage: {fileID: 21300000, guid: c5d4df299b2109e439b0896d711b7e7e, type: 3}
+  useWebImage: 0
+  levelImage: {fileID: 0}
+  imageFile: LevelImages/Collection_4/Image_9.jpg
+  imageUrl: 
   difficulty: 1
   gridSizeX: 5
   gridSizeY: 4

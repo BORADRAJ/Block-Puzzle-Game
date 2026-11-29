@@ -60,22 +60,41 @@ public class ScenceHandler : MonoBehaviour
     /// <summary>
     /// Runs <paramref name="work"/> behind the loading screen without reloading a scene (used for NEXT level).
     /// The screen fades out when <paramref name="isReady"/> returns true or the timeout passes.
+    /// <paramref name="beforeWork"/>, when given, runs once the loading screen covers the screen and before
+    /// <paramref name="work"/> starts (used for the NEXT-level interstitial). It must end on its own.
     /// </summary>
-    public bool RunBehindLoading(LoadingKind kind, System.Action work, System.Func<bool> isReady, float timeout = LevelReadyTimeout)
+    public bool RunBehindLoading(LoadingKind kind, System.Action work, System.Func<bool> isReady,
+        float timeout = LevelReadyTimeout, System.Func<IEnumerator> beforeWork = null)
     {
         if (isLoading)
             return false;
 
         isLoading = true;
-        StartCoroutine(RunBehindLoadingRoutine(kind, work, isReady, timeout));
+        StartCoroutine(RunBehindLoadingRoutine(kind, work, isReady, timeout, beforeWork));
         return true;
     }
 
-    private IEnumerator RunBehindLoadingRoutine(LoadingKind kind, System.Action work, System.Func<bool> isReady, float timeout)
+    private IEnumerator RunBehindLoadingRoutine(LoadingKind kind, System.Action work, System.Func<bool> isReady,
+        float timeout, System.Func<IEnumerator> beforeWork)
     {
         LoadingScreenController loading = LoadingScreenController.Ensure();
         loading.Show(kind);
         yield return new WaitForSecondsRealtime(0.28f);
+
+        if (beforeWork != null)
+        {
+            IEnumerator step = null;
+            try
+            {
+                step = beforeWork();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+            }
+            if (step != null)
+                yield return step;
+        }
 
         loading.SetProgress(0.2f);
         bool workFailed = false;

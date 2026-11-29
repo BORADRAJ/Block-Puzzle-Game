@@ -9,10 +9,14 @@ public abstract class BaseGridPreviewEditor : Editor
 
     protected void DrawImagePreviewWithGrid(Sprite sprite, int gridX, int gridY)
     {
-        if (sprite == null)
-            return;
+        if (sprite != null)
+            DrawImagePreviewWithGrid(sprite.texture, gridX, gridY);
+    }
 
-        Texture2D texture = sprite.texture;
+    protected void DrawImagePreviewWithGrid(Texture2D texture, int gridX, int gridY)
+    {
+        if (texture == null)
+            return;
 
         float imageAspect = (float)texture.width / texture.height;
 
@@ -78,7 +82,7 @@ public class LevelEditor : BaseGridPreviewEditor
         Level level = (Level)target;
 
         GUILayout.Space(15);
-        DrawImagePreviewWithGrid(level.levelImage, level.gridSizeX, level.gridSizeY);
+        DrawImagePreviewWithGrid(LevelPictureFiles.Preview(level), level.gridSizeX, level.gridSizeY);
     }
 }
 

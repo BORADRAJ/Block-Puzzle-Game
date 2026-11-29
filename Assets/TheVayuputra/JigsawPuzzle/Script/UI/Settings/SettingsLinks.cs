@@ -15,8 +15,12 @@ namespace JigsawPuzzleGame.AppUI
         // Store page for "Rate Us", e.g. "market://details?id=" + your package name.
         public const string RateUsUrl = "";
 
-        // Hosted legal pages.
-        public const string PrivacyUrl = "";
-        public const string TermsUrl = "";
+        // Community invite shown in the Support popup (from the design; never expires).
+        public const string DiscordUrl = "https://discord.gg/DRPNRtnCvj";
+
+        // Hosted legal pages: one document covers both, so Privacy Policy and Terms of Service open the same link.
+        public const string LegalUrl = "https://docs.google.com/document/d/1ZDm8El6GCDvgiRtNhJGRVGwx5HIyLxDyp7bZDyYHcAI/edit?tab=t.0";
+        public const string PrivacyUrl = LegalUrl;
+        public const string TermsUrl = LegalUrl;
     }
 }

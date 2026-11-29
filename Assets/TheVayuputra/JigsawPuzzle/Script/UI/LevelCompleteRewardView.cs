@@ -88,6 +88,9 @@ namespace JigsawPuzzleGame
             granted = true;
             claimButton.interactable = rewardAdButton.interactable = false;
             if (homeButton != null) homeButton.interactable = false;
+            LevelManager levels = LevelManager.Instance;
+            if (levels != null && levels.LastCompletionWasNew) // once per account, also across devices
+                Cloud.LocalSaveManager.RecordGrant("level:" + levels.LastCompletedPlayLevel, coins, 0);
             CoinCollectionManager.Collect(coins, from, () =>
             {
                 if (homeButton != null) homeButton.interactable = true;

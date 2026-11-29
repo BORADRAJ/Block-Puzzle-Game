@@ -4,7 +4,7 @@ using UnityEngine;
 namespace JigsawPuzzleGame
 {
     /// <summary>
-    /// Event Center rewards: daily free coins, coins per rewarded ad (5 a day), the lucky-spin wheel (1 free spin a day,
+    /// Event Center rewards: free coins every 20 minutes, coins per rewarded ad, the lucky-spin wheel (1 free spin a day,
     /// more via rewarded ad) and level-complete coins. State is saved in PlayerPrefs with the GameData prefix and
     /// resets on the local calendar day, like DailyRewardService.
     /// </summary>
@@ -12,12 +12,14 @@ namespace JigsawPuzzleGame
     {
         public const int FreeCoinsAmount = 50;
         public const int AdCoinsAmount = 10;
-        public const int AdCoinsDailyLimit = 5;
+        /// <summary>Length of the Watch AD progress bar; ads themselves are not limited.</summary>
+        public const int AdCoinsBarSteps = 5;
+        public static readonly TimeSpan FreeCoinsCooldown = TimeSpan.FromMinutes(20);
         public const int LevelCompleteCoins = 20;
         public const int LevelCompleteAdMultiplier = 3;
 
         private const string P = "JigsawPuzzleGame_Events_";
-        private const string FreeCoinsDayKey = P + "FreeCoinsDay";
+        private const string FreeCoinsAtKey = P + "FreeCoinsAt"; // UTC ticks of the last free-coins claim
         private const string AdCoinsDayKey = P + "AdCoinsDay";
         private const string AdCoinsCountKey = P + "AdCoinsCount";
         private const string FreeSpinDayKey = P + "FreeSpinDay";
@@ -45,17 +47,42 @@ namespace JigsawPuzzleGame
 
         public static event Action Changed;
 
+        /// <summary>Saved values were replaced (cloud sync): screens showing them update.</summary>
+        public static void NotifyChanged() => Changed?.Invoke();
+
         public static Func<DateTime> Clock = () => DateTime.Now;
-        private static int Today => (int)(Clock().Date - DateTime.MinValue).TotalDays;
+        public static Func<DateTime> UtcClock = () => DateTime.UtcNow;
+        internal static int Today => (int)(Clock().Date - DateTime.MinValue).TotalDays;
 
         // ------------------------------------------------------------------ free coins
 
-        public static bool CanClaimFreeCoins => PlayerPrefs.GetInt(FreeCoinsDayKey, int.MinValue) != Today;
+        public static bool CanClaimFreeCoins => TimeToNextFreeCoins <= TimeSpan.Zero;
+
+        /// <summary>Time until free coins can be collected again (zero when they are ready).</summary>
+        public static TimeSpan TimeToNextFreeCoins
+        {
+            get
+            {
+                if (!long.TryParse(PlayerPrefs.GetString(FreeCoinsAtKey, string.Empty), out long ticks))
+                    return TimeSpan.Zero;
+                DateTime now = UtcClock();
+                if (ticks > now.Ticks)
+                {
+                    // The device clock was moved back: wait one full gap from now instead of until the old time.
+                    ticks = now.Ticks;
+                    PlayerPrefs.SetString(FreeCoinsAtKey, ticks.ToString());
+                }
+                TimeSpan left = FreeCoinsCooldown - TimeSpan.FromTicks(now.Ticks - ticks);
+                return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+            }
+        }
 
         public static bool TryClaimFreeCoins(RectTransform from = null)
         {
             if (!CanClaimFreeCoins) return false;
-            PlayerPrefs.SetInt(FreeCoinsDayKey, Today);
+            long claimedAt = UtcClock().Ticks;
+            PlayerPrefs.SetString(FreeCoinsAtKey, claimedAt.ToString());
+            Cloud.LocalSaveManager.RecordGrant("freecoins:" + claimedAt / FreeCoinsCooldown.Ticks, FreeCoinsAmount, 0);
             CoinCollectionManager.Collect(FreeCoinsAmount, from);
             PlayerPrefs.Save();
             Changed?.Invoke();
@@ -67,19 +94,15 @@ namespace JigsawPuzzleGame
         public static int AdCoinsWatchedToday =>
             PlayerPrefs.GetInt(AdCoinsDayKey, int.MinValue) == Today ? PlayerPrefs.GetInt(AdCoinsCountKey, 0) : 0;
 
-        public static bool CanWatchAdForCoins => AdCoinsWatchedToday < AdCoinsDailyLimit;
-
         /// <summary>Call only after the rewarded ad reported a reward.</summary>
-        public static bool GrantAdCoins(RectTransform from = null)
+        public static void GrantAdCoins(RectTransform from = null)
         {
-            if (!CanWatchAdForCoins) return false;
             int count = AdCoinsWatchedToday + 1;
             PlayerPrefs.SetInt(AdCoinsDayKey, Today);
             PlayerPrefs.SetInt(AdCoinsCountKey, count);
             CoinCollectionManager.Collect(AdCoinsAmount, from);
             PlayerPrefs.Save();
             Changed?.Invoke();
-            return true;
         }
 
         // ------------------------------------------------------------------ lucky spin
@@ -107,6 +130,7 @@ namespace JigsawPuzzleGame
         {
             if (free) PlayerPrefs.SetInt(FreeSpinDayKey, Today);
             SpinPrize prize = Wheel[Mathf.Clamp(index, 0, Wheel.Length - 1)];
+            if (free) Cloud.LocalSaveManager.RecordGrant("spin:" + Today, prize.coins, prize.hints);
             if (prize.coins > 0) CoinCollectionManager.Collect(prize.coins, from);
             if (prize.hints > 0) GameData.Hint.Value += prize.hints;
             PlayerPrefs.Save();
@@ -119,7 +143,7 @@ namespace JigsawPuzzleGame
 #if UNITY_EDITOR
         public static void ResetForTesting()
         {
-            foreach (string k in new[] { FreeCoinsDayKey, AdCoinsDayKey, AdCoinsCountKey, FreeSpinDayKey })
+            foreach (string k in new[] { FreeCoinsAtKey, AdCoinsDayKey, AdCoinsCountKey, FreeSpinDayKey })
                 PlayerPrefs.DeleteKey(k);
             PlayerPrefs.Save();
         }

@@ -11,12 +11,14 @@ internal static class BottomNavRestyle
 {
     private const string ShellPath = "Assets/TheVayuputra/JigsawPuzzle/Prefab/AppUI/AppShell.prefab";
     private const string ArtFolder = "Assets/TheVayuputra/JigsawPuzzle/GUI/AppUI/Nav/";
-    private static readonly string[] Tabs = { "ShopTab", "RankTab", "HomeTab", "TeamTab", "EventsTab" };
-    private static readonly string[] Icons = { "icon_shop", "icon_rank", "icon_home", "icon_team", "icon_events" };
+    private static readonly string[] Tabs = { "CategoriesTab", "RankTab", "HomeTab", "TeamTab", "EventsTab" };
+    private static readonly string[] Icons = { "icon_categories", "icon_rank", "icon_home", "icon_team", "icon_events" };
 
     // Layout in canvas units (1080 reference width) inside the 280-unit BottomNav strip.
     private const float BarInsetX = 8f, BarBottom = 12f, BarHeight = 236f;
     private const float TabSize = 200f;
+    // Tab centres run between these fractions, so the selected tile of an end tab stays on narrow (tall) screens.
+    private const float FirstTab = 0.125f, LastTab = 0.875f;
     private const float TileWidth = 232f, TileHeight = 248f;
 
     [MenuItem("Tools/Jigsaw/Apply Purple Bottom Nav")]
@@ -70,7 +72,7 @@ internal static class BottomNavRestyle
                 d.color = divider != null ? Color.white : new Color32(226, 196, 170, 255);
                 d.raycastTarget = false;
                 RectTransform r = d.rectTransform;
-                float x = i / (float)Tabs.Length;
+                float x = Mathf.Lerp(FirstTab, LastTab, (i - 0.5f) / (Tabs.Length - 1));
                 r.anchorMin = new Vector2(x, 0.2f);
                 r.anchorMax = new Vector2(x, 0.8f);
                 r.sizeDelta = new Vector2(6f, 0f);
@@ -95,7 +97,7 @@ internal static class BottomNavRestyle
             for (int i = 0; i < Tabs.Length; i++)
             {
                 RectTransform tab = (RectTransform)nav.Find(Tabs[i]);
-                tab.anchorMin = tab.anchorMax = new Vector2((i + 0.5f) / Tabs.Length, 0f);
+                tab.anchorMin = tab.anchorMax = new Vector2(Mathf.Lerp(FirstTab, LastTab, i / (Tabs.Length - 1f)), 0f);
                 tab.pivot = new Vector2(0.5f, 0.5f);
                 tab.sizeDelta = new Vector2(TabSize, TabSize);
                 tab.anchoredPosition = new Vector2(0f, barCentre);
@@ -119,8 +121,8 @@ internal static class BottomNavRestyle
                     if (plateImage != null)
                         plateImage.color = new Color(1f, 1f, 1f, 0f);
                     RectTransform pr = (RectTransform)plate;
-                    pr.anchorMin = new Vector2(-0.02f, -0.08f);
-                    pr.anchorMax = new Vector2(1.02f, 0.2f);
+                    pr.anchorMin = new Vector2(0.03f, -0.08f);
+                    pr.anchorMax = new Vector2(0.97f, 0.2f);
                     pr.offsetMin = pr.offsetMax = Vector2.zero;
                     TextMeshProUGUI label = plate.GetComponentInChildren<TextMeshProUGUI>(true);
                     if (label != null)

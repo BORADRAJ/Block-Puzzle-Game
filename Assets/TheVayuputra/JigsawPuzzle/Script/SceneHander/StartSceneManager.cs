@@ -23,9 +23,11 @@ public class StartSceneManager : MonoBehaviour
     [Tooltip("Seconds to let the ad SDK finish initializing before this screen starts its own request.")]
     [SerializeField, Min(0f)] private float adInitGraceSeconds = 4f;
 
-    [Header("Legacy")]
-    [Tooltip("The old flow showed an interstitial (app-open) before level selection. Off now that the native ad lives on the loading screen.")]
-    [SerializeField] private bool showInterstitialAfterStart = false;
+    // The game-start interstitial, the native ad and their waiting time are controlled by Remote Config
+    // (start_intertitial_ad, starting_ad_flow, waitTimeInSec): see RemoteAdConfig.
+
+    /// <summary>Longest wait at launch for this launch's Remote Config fetch before the ad decisions are made.</summary>
+    private const float RemoteConfigWaitSeconds = 3f;
 
     private GameObject startupCanvas;
     private bool isStarting;
@@ -71,17 +73,38 @@ public class StartSceneManager : MonoBehaviour
             yield return new WaitForSecondsRealtime(splashDuration);
         }
 
-        // Step 2 - loading screen with the native ad slot.
+        // Step 2 - loading screen with the native ad slot (laid out from the last known Remote Config).
         LoadingScreenController loading = LoadingScreenController.Ensure();
-        loading.Show(LoadingKind.Startup, true, "Loading...");
+        bool slotShown = RemoteAdConfig.StartupNativeAdAllowed;
+        loading.Show(LoadingKind.Startup, slotShown, "Loading...");
         if (startupCanvas != null)
         {
             yield return new WaitForSecondsRealtime(0.3f);
             Destroy(startupCanvas);
         }
 
-        // Step 3 - wait for the real ad callback (success / failure / timeout).
-        yield return WaitForNativeAd(loading);
+        // Give this launch's Remote Config fetch a moment, so Console changes apply right away.
+        float configWait = 0f;
+        while (!FirebaseRemoteConfigManager.FirstFetchFinished && configWait < RemoteConfigWaitSeconds)
+        {
+            configWait += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        // Step 3 - Remote Config "starting_ad_flow": wait for the real ad callback (success / failure / timeout),
+        // or skip the native ad entirely.
+        if (RemoteAdConfig.StartupNativeAdAllowed)
+        {
+            if (!slotShown)
+                loading.Show(LoadingKind.Startup, true, "Loading..."); // the fetch just turned the flow on
+            yield return WaitForNativeAd(loading);
+        }
+        else
+        {
+            Debug.Log("[Startup] Startup ad flow is off (starting_ad_flow = false): no native ad.");
+            adResolved = true;
+            adLoaded = false;
+        }
 
         // No ad to show (failure or timeout): drop the empty slot so the screen still looks complete.
         if (!adLoaded)
@@ -103,19 +126,12 @@ public class StartSceneManager : MonoBehaviour
         UnsubscribeAds();
         AdsManagerBase.Instance?.HideNativeOverlay();
 
-        if (showInterstitialAfterStart && AdsManagerBase.Instance != null)
-        {
-            bool interstitialClosed = false;
-            if (AdsManagerBase.Instance.ShowInterstitial(() => interstitialClosed = true))
-            {
-                float guard = 0f;
-                while (!interstitialClosed && guard < 60f)
-                {
-                    guard += Time.unscaledDeltaTime;
-                    yield return null;
-                }
-            }
-        }
+        // Remote Config "start_intertitial_ad" (with "starting_ad_flow", "intertitial_ad_show" and the first-launch
+        // rule): the game-start interstitial, behind this loading screen.
+        if (RemoteAdConfig.StartupInterstitialAllowed)
+            yield return ShowStartInterstitial(loading);
+        else
+            Debug.Log("[Startup] Game-start interstitial off by Remote Config.");
 
         // The ad is gone once Play is tapped: collapse its slot so the logo settles into the centre.
         loading.UseCompactLayout();
@@ -165,9 +181,27 @@ public class StartSceneManager : MonoBehaviour
 
     // ------------------------------------------------------------------ native ad
 
+    /// <summary>
+    /// After Play: waits up to "waitTimeInSec" for an interstitial to finish loading (never when offline), then
+    /// shows it if every interstitial rule allows it and waits until it closes. Never blocks for longer.
+    /// </summary>
+    private IEnumerator ShowStartInterstitial(LoadingScreenController loading)
+    {
+        float wait = RemoteAdConfig.WaitTimeSeconds;
+        float waited = 0f;
+        while (!InterstitialAds.IsAvailable() && InterstitialAds.LastSkipReason == "no interstitial loaded" &&
+               waited < wait && Application.internetReachability != NetworkReachability.NotReachable)
+        {
+            waited += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        yield return InterstitialAds.ShowAndWait("game_start");
+    }
+
     private IEnumerator WaitForNativeAd(LoadingScreenController loading)
     {
-        float timeout = nativeAdTimeoutSeconds;
+        // Remote Config "waitTimeInSec": the longest wait for the startup native ad.
+        float timeout = RemoteAdConfig.WaitTimeSeconds > 0f ? RemoteAdConfig.WaitTimeSeconds : nativeAdTimeoutSeconds;
         float elapsed = 0f;
         bool requested = false;
         bool simulate = false;
@@ -192,6 +226,11 @@ public class StartSceneManager : MonoBehaviour
         if (ads == null)
         {
             Debug.LogWarning("[Startup] No ads manager; continuing without a native ad.");
+            adResolved = true;
+        }
+        else if (!AdsManagerBase.NativeOverlayAllowed && !simulate)
+        {
+            // Remove Ads bought (or native ads switched off remotely): no slot to wait for.
             adResolved = true;
         }
 

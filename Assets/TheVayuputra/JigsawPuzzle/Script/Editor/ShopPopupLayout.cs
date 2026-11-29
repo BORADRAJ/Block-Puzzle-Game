@@ -1,6 +1,6 @@
 // One shared Shop popup (coin packs), opened by the coin label, its "+" button and the Shop tab:
 //  - no coin label / "+" inside the popup (the balance is already shown in the top bar);
-//  - the pack list starts right under the title and runs to the panel's bottom edge without scrolling;
+//  - the pack list starts right under the title, runs to the panel's bottom edge and scrolls vertically;
 //  - the popup sits between the top bar and the bottom nav and drops down into place when it opens.
 // Purchase rows and buttons are untouched. Safe to run more than once.
 using JigsawPuzzleGame.AppUI;
@@ -17,6 +17,7 @@ internal static class ShopPopupLayout
     private const float BottomGap = 262f;  // above the bottom navigation bar
     private const float ListTop = 172f;    // just under the title plaque
     private const float ListBottom = 30f;
+    private const float BottomPadding = 40f; // space below the last card when scrolled to the end
     private const float BarWidth = 16f;
 
     [MenuItem("Tools/Jigsaw/Apply Shared Shop Popup Layout")]
@@ -51,9 +52,10 @@ internal static class ShopPopupLayout
             list.offsetMin = new Vector2(18f, ListBottom);
             list.offsetMax = new Vector2(-18f, -ListTop);
 
+            // The shop has more rows than fit (coin packs + Hint packs): the list scrolls vertically.
             ScrollRect scroll = list.GetComponent<ScrollRect>();
-            if (scroll != null)
-                Object.DestroyImmediate(scroll);
+            if (scroll == null)
+                scroll = list.gameObject.AddComponent<ScrollRect>();
 
             RectTransform viewport = list.Find("Viewport") as RectTransform;
             if (viewport == null)
@@ -80,12 +82,38 @@ internal static class ShopPopupLayout
                 if (row.gameObject.activeSelf)
                     bottom = Mathf.Max(bottom, -(row.anchoredPosition.y - row.rect.height * row.pivot.y));
             if (bottom > 0f)
-                content.sizeDelta = new Vector2(content.sizeDelta.x, bottom + 16f);
+                content.sizeDelta = new Vector2(content.sizeDelta.x, bottom + BottomPadding); // room under the last card
             log.AppendLine("Content height " + content.sizeDelta.y + " for " + content.childCount + " rows");
 
-            Transform scrollbar = list.Find("Scrollbar");
-            if (scrollbar != null)
-                Object.DestroyImmediate(scrollbar.gameObject);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+
+            scroll.enabled = true;
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.elasticity = 0.1f;
+            scroll.inertia = true;
+            scroll.decelerationRate = 0.135f;
+            scroll.scrollSensitivity = 40f;
+            scroll.verticalScrollbar = EnsureScrollbar(list);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+            scroll.verticalScrollbarSpacing = 8f;
+            if (viewport.GetComponent<RectMask2D>() == null)
+                viewport.gameObject.AddComponent<RectMask2D>();
+            Image catcher = viewport.GetComponent<Image>(); // drags anywhere on the list scroll it
+            if (catcher != null)
+                catcher.raycastTarget = true;
+            log.AppendLine("Pack list scrolls (" + content.sizeDelta.y + " of content)");
+
+            // A tap on a card or the panel must not reach the dim backdrop (which closes the popup on tap).
+            foreach (Transform surface in new[] { list, popup.Find("Panel") })
+                if (surface != null && surface.GetComponent<PopupTapAbsorber>() == null)
+                    surface.gameObject.AddComponent<PopupTapAbsorber>();
 
             PrefabUtility.SaveAsPrefabAsset(root, ShellPath);
         }

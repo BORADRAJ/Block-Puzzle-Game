@@ -4,7 +4,9 @@
 //  - the grid has top / bottom / side padding, so the first and last rows are fully visible and stop correctly;
 //  - the viewport is centred (it reserved space for a scrollbar that did not exist) and a slim scrollbar is added
 //    in its own lane, so it never overlaps cards;
-//  - smooth, clamped-at-the-ends scrolling.
+//  - smooth, clamped-at-the-ends scrolling;
+//  - Categories tab (app shell) only: full-width frame and a 2-column grid of large square cards with equal gutters,
+//    as in the full-screen collection reference (card artwork spans the card width, so it fills any card shape).
 // Header, footer, frame, items and data are untouched. Safe to run more than once.
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -20,6 +22,66 @@ internal static class CollectionScrollLayout
     // Inside the PurpleFrame (which is inset 30 / 40 / 110 from the panel): clear of its border and of the back button.
     private const float SideInset = 54f, BottomInset = 62f, TopInset = 284f;
     private const float BarWidth = 14f, BarLane = 26f;
+    // Categories tab (app shell): frame 16 from the screen sides, grid 24 inside it, square 426 cards, 40 gutters.
+    // Viewport width at 1080: 1080 - 2*40 - 26 = 974 >= 2*426 + 3*40, so side gaps match the gutter. On taller
+    // screens (narrower canvas) CollectionBoardUI shrinks the square cards and the gaps stay 40.
+    private const float TabFrameInset = 16f, TabSideInset = 40f, TabCell = 426f, TabGutter = 40f;
+    private const string PiecePrefabPath = "Assets/TheVayuputra/JigsawPuzzle/Prefab/CollectionPiece.prefab";
+
+    /// <summary>Categories tab only: square card grid on the app shell, and card artwork that fills any card shape.</summary>
+    [MenuItem("Tools/Jigsaw/Apply Collection Reference Layout (Categories Tab)")]
+    public static void ApplyTabLayout()
+    {
+        var log = new System.Text.StringBuilder();
+        GameObject shell = PrefabUtility.LoadPrefabContents(ShellPath);
+        try
+        {
+            Fix(shell.transform.Find("SafeArea/CollectionPanel"), "AppShell", log);
+            PrefabUtility.SaveAsPrefabAsset(shell, ShellPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(shell);
+        }
+        FitPieceArtwork(log);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[CollectionScrollLayout]\n" + log);
+    }
+
+    /// <summary>
+    /// The card artwork was a fixed 360x640 rectangle sized for tall cards. It now spans the card's width and keeps
+    /// the picture's 9:16 shape (cropped top and bottom by the card mask), so it fills square and tall cards alike.
+    /// </summary>
+    private static void FitPieceArtwork(System.Text.StringBuilder log)
+    {
+        GameObject piece = PrefabUtility.LoadPrefabContents(PiecePrefabPath);
+        try
+        {
+            Transform image = null;
+            foreach (Transform t in piece.GetComponentsInChildren<Transform>(true))
+                if (t.name == "LevelImage") image = t;
+            if (image == null)
+            {
+                log.AppendLine("CollectionPiece: LevelImage not found");
+                return;
+            }
+            RectTransform r = (RectTransform)image;
+            r.anchorMin = new Vector2(0f, 0.5f);
+            r.anchorMax = new Vector2(1f, 0.5f);
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = new Vector2(0f, r.sizeDelta.y);
+            AspectRatioFitter fit = image.GetComponent<AspectRatioFitter>() ?? image.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+            fit.aspectRatio = 9f / 16f;
+            PrefabUtility.SaveAsPrefabAsset(piece, PiecePrefabPath);
+            log.AppendLine("CollectionPiece: artwork fills the card width");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(piece);
+        }
+    }
 
     [MenuItem("Tools/Jigsaw/Fix Collection Popup Scroll")]
     public static void Apply()
@@ -50,6 +112,7 @@ internal static class CollectionScrollLayout
         if (openedHere)
             EditorSceneManager.CloseScene(scene, true);
 
+        FitPieceArtwork(log);
         AssetDatabase.SaveAssets();
         Debug.Log("[CollectionScrollLayout]\n" + log);
     }
@@ -68,8 +131,21 @@ internal static class CollectionScrollLayout
 
         area.anchorMin = Vector2.zero;
         area.anchorMax = Vector2.one;
-        area.offsetMin = new Vector2(SideInset, BottomInset);
-        area.offsetMax = new Vector2(-SideInset, -TopInset);
+        // In the app shell the panel is the Categories tab: clear of the bottom panel, without a back button row.
+        bool tab = where == "AppShell";
+        float side = tab ? TabSideInset : SideInset;
+        area.offsetMin = new Vector2(side, BottomInset + (tab ? HomeNavLayout.TabBottomLift + 16f : 0f));
+        area.offsetMax = new Vector2(-side, -(tab ? HomeNavLayout.TabTopInset : TopInset));
+        if (tab)
+        {
+            // Wider frame (closer to the screen edges), as in the full-screen collection reference.
+            RectTransform frame = panel.Find("PurpleFrame") as RectTransform;
+            if (frame != null)
+            {
+                frame.offsetMin = new Vector2(TabFrameInset, frame.offsetMin.y);
+                frame.offsetMax = new Vector2(-TabFrameInset, frame.offsetMax.y);
+            }
+        }
 
         RectTransform sv = (RectTransform)scroll.transform;
         sv.anchorMin = Vector2.zero;
@@ -107,8 +183,21 @@ internal static class CollectionScrollLayout
         GridLayoutGroup grid = content.GetComponent<GridLayoutGroup>();
         if (grid != null)
         {
-            grid.padding = new RectOffset(0, 0, 26, 34);
             grid.childAlignment = TextAnchor.UpperCenter;
+            if (tab)
+            {
+                // Large, square cards; the gutter between cards equals the top / bottom / side gaps.
+                // (CollectionBoardUI shrinks the cell, same shape, if two columns do not fit a narrow screen.)
+                grid.cellSize = new Vector2(TabCell, TabCell);
+                grid.spacing = new Vector2(TabGutter, TabGutter);
+                // Side padding = gutter too, so the narrower-screen shrink keeps the side gaps.
+                int g = (int)TabGutter;
+                grid.padding = new RectOffset(g, g, g, g);
+            }
+            else
+            {
+                grid.padding = new RectOffset(0, 0, 26, 34);
+            }
         }
         ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>() ?? content.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;

@@ -20,32 +20,57 @@ namespace TheVayuputra.Core
                  "test ads (banner, native, interstitial, rewarded) are drawn instead. Ignored on devices.")]
         [SerializeField] private bool useMockAdsInEditor = true;
 
+        [Header("Test Ads")]
+        [Tooltip("Use Google's test ad units even in a release build. Leave off: release builds always use the live " +
+                 "units below; the Editor and Development Builds use test units automatically.")]
+        [SerializeField] private bool forceTestAds = false;
+
         [Header("Banner Ad")]
         [SerializeField] private bool enableBannerAds = true;
         // The play area reserves its footer for the banner.
         private AdPosition bannerPosition = AdPosition.Bottom;
-        [SerializeField] private string bannerAndroidId = "ca-app-pub-3940256099942544/9214589741";
         [SerializeField] private string bannerIOSId = "ca-app-pub-3940256099942544/2934735716";
 
         [Header("Native Overlay Ad")]
         [SerializeField] private bool enableNativeOverlayAds = true;
-        [SerializeField] private string nativeOverlayAndroidId = "ca-app-pub-3940256099942544/2247696110";
         [SerializeField] private string nativeOverlayIOSId = "ca-app-pub-3940256099942544/3986624511";
 
         [Header("Interstitial Ad ")]
         [SerializeField] private bool enableInterstitialAds = true;
-        [SerializeField] private string interstitialAndroidId = "ca-app-pub-3940256099942544/1033173712";
         [SerializeField] private string interstitialIOSId = "ca-app-pub-3940256099942544/4411468910";
 
         [Header("App Open Ad")]
         [SerializeField] private bool enableAppOpenAds = true;
-        [SerializeField] private string appOpenAndroidId = "ca-app-pub-3940256099942544/9257395921";
         [SerializeField] private string appOpenIOSId = "ca-app-pub-3940256099942544/5575463023";
 
         [Header("Rewarded Ad ")]
         [SerializeField] private bool enableRewardedAds = true;
-        [SerializeField] private string rewardedAndroidId = "ca-app-pub-3940256099942544/5224354917";
         [SerializeField] private string rewardedIOSId = "ca-app-pub-3940256099942544/1712485313";
+
+        // ---- Android ad units ----
+        // Live units of the AdMob app ca-app-pub-5185325381231289~1423768978 (Picture Puzzle SolitaireJigsaw).
+        // Constants on purpose: the start screen creates this manager in code, and no scene value can swap them.
+        private const string LiveBannerAndroid = "ca-app-pub-5185325381231289/1348495787";
+        private const string LiveInterstitialAndroid = "ca-app-pub-5185325381231289/7877410962";
+        private const string LiveRewardedAndroid = "ca-app-pub-5185325381231289/9035414119";
+        private const string LiveNativeAndroid = "ca-app-pub-5185325381231289/6409250771";
+        private const string LiveAppOpenAndroid = "ca-app-pub-5185325381231289/2637526724";
+
+        // Google's official test units, for testing only (never earn, safe to click).
+        private const string TestBannerAndroid = "ca-app-pub-3940256099942544/9214589741";
+        private const string TestInterstitialAndroid = "ca-app-pub-3940256099942544/1033173712";
+        private const string TestRewardedAndroid = "ca-app-pub-3940256099942544/5224354917";
+        private const string TestNativeAndroid = "ca-app-pub-3940256099942544/2247696110";
+        private const string TestAppOpenAndroid = "ca-app-pub-3940256099942544/9257395921";
+
+        /// <summary>Test units in the Editor, in Development Builds, or when forced; live units everywhere else.</summary>
+        public bool UsesTestAds => Application.isEditor || Debug.isDebugBuild || forceTestAds;
+
+        private string bannerAndroidId => UsesTestAds ? TestBannerAndroid : LiveBannerAndroid;
+        private string interstitialAndroidId => UsesTestAds ? TestInterstitialAndroid : LiveInterstitialAndroid;
+        private string rewardedAndroidId => UsesTestAds ? TestRewardedAndroid : LiveRewardedAndroid;
+        private string nativeOverlayAndroidId => UsesTestAds ? TestNativeAndroid : LiveNativeAndroid;
+        private string appOpenAndroidId => UsesTestAds ? TestAppOpenAndroid : LiveAppOpenAndroid;
 
         private string bannerAdUnitId
         {
@@ -154,8 +179,67 @@ namespace TheVayuputra.Core
 
         #region Unity / Init
 
+        private void OnDestroy()
+        {
+            RemoteAdFlagsChanged -= OnRemoteAdFlagsChanged;
+        }
+
+        /// <summary>
+        /// Remote Config changed a switch: release what is now off, load what is now on. An ad that is already on
+        /// screen is never closed or destroyed.
+        /// </summary>
+        private void OnRemoteAdFlagsChanged()
+        {
+            Log("Remote switches: banner " + BannerAllowed + ", interstitial " + InterstitialAllowed + ", app open " + AppOpenAllowed);
+
+            if (!BannerAllowed)
+            {
+                if (UseMock)
+                {
+                    if (MockAdOverlay.HasInstance)
+                        MockAdOverlay.Instance.SetBannerVisible(false);
+                }
+                else if (bannerView != null)
+                {
+                    bannerView.Destroy();
+                    bannerView = null;
+                    Log("Banner released (banner_ad_show off)");
+                }
+                bannerHeightPixels = 0f;
+            }
+            else if (bannerVisibleRequested)
+            {
+                ShowBanner(); // loads it first on a device
+            }
+            else if (!UseMock && bannerView == null && enableBannerAds)
+            {
+                LoadBanner(); // preloaded hidden, ready for the play area
+            }
+
+            if (!UseMock && !IsFullscreenAdShowing)
+            {
+                if (!InterstitialAllowed && interstitialAd != null)
+                {
+                    interstitialAd.Destroy();
+                    interstitialAd = null;
+                }
+                if (!AppOpenAllowed && appOpenAd != null)
+                {
+                    appOpenAd.Destroy();
+                    appOpenAd = null;
+                }
+            }
+            if (InterstitialAllowed && enableInterstitialAds && interstitialAd == null)
+                LoadInterstitial();
+            if (AppOpenAllowed && enableAppOpenAds)
+                LoadAppOpen();
+        }
+
         public override void Initialize()
         {
+            RemoteAdFlagsChanged -= OnRemoteAdFlagsChanged;
+            RemoteAdFlagsChanged += OnRemoteAdFlagsChanged;
+
             if (UseMock)
             {
                 Log("[Mock] Editor test ads are on: banner, native, interstitial and rewarded placeholders will be drawn.");
@@ -164,6 +248,9 @@ namespace TheVayuputra.Core
             }
 
             Log("Initializing Google Mobile Ads");
+            // Always logged, so any build can be checked with: adb logcat -s Unity | grep "Ad units"
+            Debug.Log("[AdsManagerGoogleAds] Ad units: " + (UsesTestAds ? "TEST (Google test ads)" : "LIVE") +
+                      ", app open " + appOpenAdUnitId);
 
             // Ad callbacks otherwise arrive on a background thread on Android,
             // where Unity objects and coroutines must not be touched.
@@ -174,19 +261,20 @@ namespace TheVayuputra.Core
                 Log("Google Mobile Ads Initialized");
                 mobileAdsInitialized = true;
 
-                if (enableBannerAds)
+                // Formats switched off by Remote Config are not even loaded.
+                if (enableBannerAds && BannerAllowed)
                     LoadBanner();
 
-                if (enableNativeOverlayAds)
+                if (enableNativeOverlayAds && NativeOverlayAllowed)
                     LoadNativeOverlay();
 
-                if (enableInterstitialAds)
+                if (enableInterstitialAds && InterstitialAllowed)
                     LoadInterstitial();
 
                 if (enableRewardedAds)
                     LoadRewarded();
 
-                if (enableAppOpenAds)
+                if (enableAppOpenAds && AppOpenAllowed)
                     LoadAppOpen();
             });
         }
@@ -207,7 +295,7 @@ namespace TheVayuputra.Core
 
         public override bool IsReadyBanner()
         {
-            if (!enableBannerAds)
+            if (!enableBannerAds || !BannerAllowed)
                 return false;
 
             if (UseMock)
@@ -225,10 +313,11 @@ namespace TheVayuputra.Core
 
         public override bool ShowBanner()
         {
+            // Remembered even while the banner is switched off, so it appears if Remote Config turns it back on.
             bannerVisibleRequested = true;
             if (UseMock)
             {
-                if (!enableBannerAds)
+                if (!enableBannerAds || !BannerAllowed)
                     return false;
                 MockAdOverlay.Instance.SetBannerVisible(true);
                 Log("[Mock] Banner shown");
@@ -265,7 +354,7 @@ namespace TheVayuputra.Core
         {
             get
             {
-                if (!enableBannerAds || !bannerVisibleRequested)
+                if (!enableBannerAds || !BannerAllowed || !bannerVisibleRequested)
                     return 0f;
                 if (UseMock)
                     return MockAdOverlay.HasInstance ? MockAdOverlay.Instance.BannerHeightPixels : 0f;
@@ -285,7 +374,7 @@ namespace TheVayuputra.Core
 
         private void LoadBanner()
         {
-            if (string.IsNullOrEmpty(bannerAdUnitId) || !mobileAdsInitialized)
+            if (string.IsNullOrEmpty(bannerAdUnitId) || !mobileAdsInitialized || !BannerAllowed)
                 return;
 
             bannerView?.Destroy();
@@ -327,7 +416,7 @@ namespace TheVayuputra.Core
 
         public override bool IsReadyNativeOverlay()
         {
-            if (!enableNativeOverlayAds)
+            if (!enableNativeOverlayAds || !NativeOverlayAllowed)
                 return false;
 
             if (UseMock)
@@ -345,9 +434,9 @@ namespace TheVayuputra.Core
         /// <summary>Starts at most one native overlay request and reports the result through the events.</summary>
         public override bool RequestNativeOverlay()
         {
-            if (!enableNativeOverlayAds)
+            if (!enableNativeOverlayAds || !NativeOverlayAllowed)
             {
-                RaiseNativeOverlayFailed("native ads disabled");
+                RaiseNativeOverlayFailed(AdsRemoved ? "ads removed (purchase)" : "native ads disabled");
                 return false;
             }
 
@@ -378,9 +467,27 @@ namespace TheVayuputra.Core
             return ShowNativeOverlayInArea(0f, 0f);
         }
 
+        // Height of the plugin's Medium native template (gnt_medium_template_view: NativeAdView 350dp, fixed).
+        private const float NativeMediumTemplateDp = 350f;
+        // Gap between the ad and the edges of the game's slot card.
+        private const float NativeInsetDp = 8f;
+
+        public override float NativeOverlayMinHeightPixels =>
+            (NativeMediumTemplateDp + NativeInsetDp * 2f) * DeviceScale();
+
+        /// <summary>Android display density (pixels per dp). The editor's mock uses the simulated screen's dpi.</summary>
+        private float DeviceScale()
+        {
+            if (UseMock)
+                return Screen.dpi > 0f ? Mathf.Max(1f, Screen.dpi / 160f) : 1f;
+            return Mathf.Max(0.1f, MobileAds.Utils.GetDeviceScale());
+        }
+
         /// <summary>Shows the loaded native ad inside a vertical band of the screen (fractions measured from the top).</summary>
         public override bool ShowNativeOverlayInArea(float topNormalized, float heightNormalized)
         {
+            if (!NativeOverlayAllowed)
+                return false;
             nativeOverlayVisibleRequested = true;
 
             if (UseMock)
@@ -411,15 +518,21 @@ namespace TheVayuputra.Core
 
             if (heightNormalized > 0f)
             {
-                // Place the template inside the requested band (units are dp).
-                float scale = Mathf.Max(0.1f, MobileAds.Utils.GetDeviceScale());
-                float widthDp = Screen.width / scale;
-                float heightDp = Screen.height / scale;
-                int adWidth = Mathf.RoundToInt(Mathf.Min(widthDp - 32f, 420f));
-                int adHeight = Mathf.RoundToInt(heightDp * heightNormalized);
-                int x = Mathf.RoundToInt((widthDp - adWidth) * 0.5f);
-                int y = Mathf.RoundToInt(heightDp * topNormalized);
-                nativeOverlayAd.RenderTemplate(style, new AdSize(adWidth, adHeight), x, y);
+                // Fill the requested band, inset slightly so the game's rounded card frames the ad.
+                // The Android plugin converts the x/y offset from dp to pixels but uses the AdSize width and
+                // height as raw pixels (no conversion), so the size is given in pixels here. Passing dp made the
+                // ad ~2.5x too small on phones and clipped the 350dp template down to its media image.
+                float scale = DeviceScale();
+                float insetPx = NativeInsetDp * scale;
+                float bandTopPx = Screen.height * topNormalized;
+                float bandHeightPx = Screen.height * heightNormalized;
+
+                int widthPx = Mathf.RoundToInt(Screen.width - insetPx * 2f);
+                // Never shorter than the template itself, or its install button is cut off.
+                int heightPx = Mathf.RoundToInt(Mathf.Max(bandHeightPx - insetPx * 2f, NativeMediumTemplateDp * scale));
+                int xDp = Mathf.RoundToInt(insetPx / scale);
+                int yDp = Mathf.RoundToInt((bandTopPx + insetPx) / scale);
+                nativeOverlayAd.RenderTemplate(style, new AdSize(widthPx, heightPx), xDp, yDp);
             }
             else
             {
@@ -487,7 +600,7 @@ namespace TheVayuputra.Core
 
         public override bool IsReadyInterstitial()
         {
-            if (!enableInterstitialAds)
+            if (!enableInterstitialAds || !InterstitialAllowed)
                 return false;
 
             if (UseMock)
@@ -537,7 +650,7 @@ namespace TheVayuputra.Core
 
         private void LoadInterstitial()
         {
-            if (string.IsNullOrEmpty(interstitialAdUnitId) || !mobileAdsInitialized)
+            if (string.IsNullOrEmpty(interstitialAdUnitId) || !mobileAdsInitialized || !InterstitialAllowed)
                 return;
 
             InterstitialAd.Load(interstitialAdUnitId, new AdRequest(), (ad, error) =>
@@ -634,9 +747,11 @@ namespace TheVayuputra.Core
 
         #region App Open
 
+        public override bool IsAppOpenLoading => enableAppOpenAds && !UseMock && appOpenLoading;
+
         public override bool IsReadyAppOpen()
         {
-            if (!enableAppOpenAds)
+            if (!enableAppOpenAds || !AppOpenAllowed)
                 return false;
             if (UseMock)
                 return true;
@@ -697,7 +812,7 @@ namespace TheVayuputra.Core
 
         private void LoadAppOpen()
         {
-            if (!enableAppOpenAds || UseMock || appOpenLoading || appOpenAd != null ||
+            if (!enableAppOpenAds || !AppOpenAllowed || UseMock || appOpenLoading || appOpenAd != null ||
                 string.IsNullOrEmpty(appOpenAdUnitId) || !mobileAdsInitialized)
                 return;
 

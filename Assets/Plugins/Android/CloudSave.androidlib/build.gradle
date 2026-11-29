@@ -1,0 +1,37 @@
+// Google Sign-In (Credential Manager) and session encryption for cloud save. Self-contained: it does not touch the
+// dependencies managed by the Android Resolver for ads.
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.playcity.cloudsave"
+    compileSdk getProperty("unity.compileSdkVersion") as int
+    buildToolsVersion = getProperty("unity.buildToolsVersion")
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+    // Google Play in-app review (Rate Us).
+    implementation 'com.google.android.play:review:2.0.2'
+    // Android 15 edge-to-edge (EdgeToEdge.enable) and window insets.
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.core:core:1.13.1'
+    // Google Mobile Ads 25.5.0 brings hsdp 2.0.1 (app-install overlay); 2.2.0 fixes its "targetPackageName is null"
+    // crash. Gradle uses the highest requested version, so this lifts it for the whole app.
+    implementation 'com.google.android.play:hsdp:2.2.0'
+}

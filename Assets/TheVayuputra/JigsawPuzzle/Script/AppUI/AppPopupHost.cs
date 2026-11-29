@@ -91,7 +91,8 @@ namespace JigsawPuzzleGame.AppUI
             if (!map.TryGetValue(id, out GameObject root))
                 return;
 
-            if (root.activeSelf)
+            bool wasOpen = root.activeSelf;
+            if (wasOpen)
                 UIAudioManager.PlayPopupClose();
             root.SetActive(false);
             if (stack.Count > 0 && stack.Peek() == id)
@@ -101,10 +102,17 @@ namespace JigsawPuzzleGame.AppUI
 
             SetOverlay(HasOpenPopup);
 
-            // The timed free pack must also appear when Offers is dismissed by tapping the
-            // dimmed space, not only when its red close button is used.
-            if (id == AppPopupId.Offers)
+            // Here rather than on the close buttons, so the free pack also follows a tap on the dimmed space
+            // and the Android back button.
+            if (wasOpen && OffersFreePackAfter(id))
                 TimedFreePackPopup.Show(this);
+        }
+
+        /// <summary>Popups that are followed by the Free Pack popup when the player closes them.</summary>
+        private static bool OffersFreePackAfter(AppPopupId id)
+        {
+            return id == AppPopupId.Offers || id == AppPopupId.CoinPacks // the Shop
+                || id == AppPopupId.Vip || id == AppPopupId.PiggyBank;
         }
 
         public void CloseTop()

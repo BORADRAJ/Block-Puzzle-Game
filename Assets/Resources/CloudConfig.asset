@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7353d68e45301ab4c867c36287e85de2, type: 3}
+  m_Name: CloudConfig
+  m_EditorClassIdentifier: 
+  projectId: picture-puzzle-solitairejigsaw
+  apiKey: AIzaSyB47OMeg2YS6rQ2kbM1BwzTxLXOR00p38k
+  webClientId: 891441192685-kf8g2gp4jom1ktglhboef4kjtdla05ku.apps.googleusercontent.com
+  appId: 1:891441192685:android:ef95d421c59c9bfff236e4

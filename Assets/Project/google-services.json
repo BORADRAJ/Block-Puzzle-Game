@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "891441192685",
+    "project_id": "picture-puzzle-solitairejigsaw",
+    "storage_bucket": "picture-puzzle-solitairejigsaw.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:891441192685:android:ef95d421c59c9bfff236e4",
+        "android_client_info": {
+          "package_name": "com.playcity.picture.puzzle.solitaire.jigsaw"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "891441192685-sbqbo6gqhhdlls62t86sh65ulf0e8cfo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playcity.picture.puzzle.solitaire.jigsaw",
+            "certificate_hash": "f134208145c532be9b7dc1d6d36164f45ce83e13"
+          }
+        },
+        {
+          "client_id": "891441192685-kf8g2gp4jom1ktglhboef4kjtdla05ku.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB47OMeg2YS6rQ2kbM1BwzTxLXOR00p38k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "891441192685-kf8g2gp4jom1ktglhboef4kjtdla05ku.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

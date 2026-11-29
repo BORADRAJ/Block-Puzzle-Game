@@ -11,6 +11,9 @@ namespace JigsawPuzzleGame
 
         /// <summary>Raised when a move joins at least one new pair of pieces.</summary>
         public event System.Action PiecesMatched;
+
+        /// <summary>True while the player holds a piece (or group) between pick-up and drop.</summary>
+        public bool IsDraggingPiece => dragRootPiece != null;
         [Header("Setup")]
         [SerializeField] private GameObject piecePrefab;
         [SerializeField] private Transform pieceParent;

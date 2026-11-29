@@ -6154,17 +6154,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   enableLog: 1
   useMockAdsInEditor: 1
+  forceTestAds: 0
   enableBannerAds: 1
-  bannerAndroidId: ca-app-pub-3940256099942544/9214589741
   bannerIOSId: ca-app-pub-3940256099942544/2934735716
   enableNativeOverlayAds: 1
-  nativeOverlayAndroidId: ca-app-pub-3940256099942544/2247696110
   nativeOverlayIOSId: ca-app-pub-3940256099942544/3986624511
   enableInterstitialAds: 1
-  interstitialAndroidId: ca-app-pub-3940256099942544/1033173712
   interstitialIOSId: ca-app-pub-3940256099942544/4411468910
+  enableAppOpenAds: 1
+  appOpenIOSId: ca-app-pub-3940256099942544/5575463023
   enableRewardedAds: 1
-  rewardedAndroidId: ca-app-pub-3940256099942544/5224354917
   rewardedIOSId: ca-app-pub-3940256099942544/1712485313
 --- !u!1 &411445588
 GameObject:

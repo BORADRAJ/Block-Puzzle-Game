@@ -73,6 +73,7 @@ namespace JigsawPuzzleGame
             // Record the claim before granting so a re-entrant or repeated call cannot grant twice.
             PlayerPrefs.SetInt(LastClaimDayKey, Today);
             PlayerPrefs.SetInt(StreakKey, status.TodayIndex + 1);
+            Cloud.LocalSaveManager.RecordGrant("daily:" + Today, reward.coins, reward.hints);
             CoinCollectionManager.Collect(reward.coins, from); // saves once + coin animation
             if (reward.hints > 0)
                 GameData.Hint.Value += reward.hints;

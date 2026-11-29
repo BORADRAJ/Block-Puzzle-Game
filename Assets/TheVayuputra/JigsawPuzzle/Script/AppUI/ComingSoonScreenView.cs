@@ -47,10 +47,18 @@ namespace JigsawPuzzleGame.AppUI
             pulse?.Kill();
         }
 
+        private Canvas canvas;
+        private bool canvasLooked;
+
         private void Update()
         {
             // The tab system shows a screen by enabling its Canvas, not the GameObject: animate only while visible.
-            Canvas c = GetComponent<Canvas>();
+            if (!canvasLooked)
+            {
+                canvas = GetComponent<Canvas>();
+                canvasLooked = true;
+            }
+            Canvas c = canvas;
             bool visible = c == null || c.enabled;
             if (visible && (bob == null || !bob.IsActive()))
                 StartAnimations();

@@ -144,9 +144,9 @@ namespace JigsawPuzzleGame
             active?.SetProgress(0f);
         }
 
-        public void ShowHint(string hint, bool instant = false)
+        public void ShowHint(string hint, bool instant = false, bool pinned = false)
         {
-            active?.ShowHint(hint, instant);
+            active?.ShowHint(hint, instant, pinned);
         }
 
         /// <summary>
@@ -254,6 +254,7 @@ namespace JigsawPuzzleGame
             {
                 case LoadingKind.Startup:
                 case LoadingKind.GameStart:
+                case LoadingKind.Advertisement: // same garden scene, logo and bar as the launch screen
                     return Get<StartupLoadingScreen>();
                 case LoadingKind.ExitLevel:
                     return Get<ExitLoadingScreen>();

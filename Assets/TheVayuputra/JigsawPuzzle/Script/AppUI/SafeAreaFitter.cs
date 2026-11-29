@@ -21,11 +21,21 @@ namespace JigsawPuzzleGame.AppUI
         private void OnEnable()
         {
             rectTransform = GetComponent<RectTransform>();
+            if (Application.isPlaying)
+                SafeAreaManager.Changed += Apply; // the manager watches the screen; no per-frame check here
             Apply();
+        }
+
+        private void OnDisable()
+        {
+            SafeAreaManager.Changed -= Apply;
         }
 
         private void Update()
         {
+            // While playing, SafeAreaManager reports changes. In Edit mode (Device Simulator) keep watching here.
+            if (Application.isPlaying)
+                return;
             if (Screen.safeArea != lastSafeArea ||
                 Screen.width != lastScreenSize.x ||
                 Screen.height != lastScreenSize.y)

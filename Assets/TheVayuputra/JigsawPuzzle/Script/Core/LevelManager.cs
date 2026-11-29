@@ -23,6 +23,8 @@ namespace JigsawPuzzleGame
         public UnityEvent OnLevelStart;
         public UnityEvent OnLevelCompleted;
         public int LastCompletedPlayLevel { get; private set; }
+        /// <summary>True when the last finished level was new, not a replay.</summary>
+        public bool LastCompletionWasNew { get; private set; }
         private Coroutine solveLevelCoroutine;
 
         #region Unity Methods
@@ -216,7 +218,8 @@ namespace JigsawPuzzleGame
 
             if (!imageReady)
             {
-                yield return new WaitForSeconds(.5f); // for loading animation
+                if (!currentLevelInstance.HasFileImage)
+                    yield return new WaitForSeconds(.5f); // for loading animation
 
                 bool done = false;
                 string error = null;
@@ -376,6 +379,7 @@ namespace JigsawPuzzleGame
         {
             int played = GameData.GetPlayLevel();
             LastCompletedPlayLevel = played;
+            LastCompletionWasNew = played >= GameData.CurrentLevel;
             GameManager.Instance.ReportEvent(
                 "LEVEL_COMPLETED",
                 new Dictionary<string, string>
@@ -387,6 +391,7 @@ namespace JigsawPuzzleGame
             levelCompleteParticle.SetActive(true);
             if (played >= GameData.CurrentLevel)
                 GameData.CurrentLevel++;
+            PiggyBankManager.RecordCompletion(LastCompletionWasNew); // replays add nothing
             GameData.ClearActivePlayLevel();
             OnLevelCompleted?.Invoke();
             PreLoadLevels();
@@ -418,7 +423,8 @@ namespace JigsawPuzzleGame
                     continue;
                 }
 
-                if (levelData.CanLoadLevel())
+                // Pictures shipped with the game load when their level starts; only web pictures are fetched ahead.
+                if (levelData.CanLoadLevel() || levelData.HasFileImage)
                 {
                     level++;
                     continue;

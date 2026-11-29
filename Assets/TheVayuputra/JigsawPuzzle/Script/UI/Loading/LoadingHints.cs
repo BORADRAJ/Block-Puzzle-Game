@@ -10,6 +10,7 @@ namespace JigsawPuzzleGame
         EnterLevel,     // home / level list -> play area
         NextLevel,      // completed level -> next level
         ExitLevel,      // play area -> home
+        Advertisement,  // back from the background: shown just before an App Open ad
         Generic
     }
 
@@ -36,7 +37,8 @@ namespace JigsawPuzzleGame
         private static readonly string[] EnterMessages = { "Loading..." };
         private static readonly string[] NextMessages =
         {
-            "Preparing Your Next Puzzle...", "Your Next Challenge Awaits...", "Shuffling New Pieces..."
+            "Preparing Next Level...", "Preparing Your Next Puzzle...", "Your Next Challenge Awaits...",
+            "Shuffling New Pieces..."
         };
         private static readonly string[] ExitMessages =
         {

@@ -12,17 +12,17 @@ internal static class GameplayReferenceSkinBuilder
     private const string PrefabPath =
         "Assets/TheVayuputra/JigsawPuzzle/Prefab/GamePlay/Canvas-UIManger.prefab";
     private const string ReferencePath =
-        "Assets/Resources/GameplaySkin/play-area-reference.png";
+        "Assets/Art/GameplaySkinSources/play-area-reference.png";
     private const string OverlayPath =
-        "Assets/Resources/GameplaySkin/play-area-overlay.png";
+        "Assets/Art/GameplaySkinSources/play-area-overlay.png";
     private const string SpriteSheetPath =
-        "Assets/Resources/GameplaySkin/play-area-sprites.png";
+        "Assets/Art/GameplaySkinSources/play-area-sprites.png";
     private const string FinalReferencePath =
-        "Assets/Resources/GameplaySkin/fantasy-castle-play-area.png";
+        "Assets/Art/GameplaySkinSources/fantasy-castle-play-area.png";
     private const string BoardPanelPath =
-        "Assets/Resources/GameplaySkin/glossy-orange-peach-board-panel.png";
+        "Assets/Art/GameplaySkinSources/glossy-orange-peach-board-panel.png";
     private const string HeaderComponentsPath =
-        "Assets/Resources/GameplaySkin/glossy-cartoon-header-components.png";
+        "Assets/Art/GameplaySkinSources/glossy-cartoon-header-components.png";
     private const string GameplayScenePath =
         "Assets/TheVayuputra/JigsawPuzzle/Scene/Gameplay.unity";
 

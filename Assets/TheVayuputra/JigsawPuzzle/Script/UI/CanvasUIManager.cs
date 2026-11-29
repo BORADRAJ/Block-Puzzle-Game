@@ -96,6 +96,8 @@ namespace JigsawPuzzleGame
 
             if (GetComponent<GameplayQuickMenu>() == null)
                 gameObject.AddComponent<GameplayQuickMenu>();
+            if (GetComponent<GameplayIdleManager>() == null)
+                gameObject.AddComponent<GameplayIdleManager>();
 
             levelTimer = GetComponent<LevelTimer>();
             if (levelTimer == null)
@@ -337,23 +339,20 @@ namespace JigsawPuzzleGame
                 });
             levelTimer?.Stop();
             // The play screen stays visible behind the see-through Level Completed popup (its dim layer blocks taps);
-            // BeginNextLevelBehindLoading snaps it closed before the next level opens it again.
+            // LoadNextLevel snaps it closed before the next level opens it again.
             LevelCompleteRewardView reward = gameCompletePopup.GetComponent<LevelCompleteRewardView>();
             if (reward != null)
                 reward.Prepare(); // the popup object stays active between levels, so refresh it on every open
 
-            // One celebration per completion: elements start hidden, and the show plays once the level-complete
-            // ad (if any) has closed, so the player actually sees it. Re-opening the popup never replays it.
+            // One celebration per completion: elements start hidden and the show plays right away.
+            // Re-opening the popup never replays it. No interstitial here: the next-level ad plays only after
+            // the player taps NEXT (see OnNextButtonPressed), so nothing interrupts the celebration.
             LevelCompleteCelebration celebration = gameCompletePopup.GetComponent<LevelCompleteCelebration>();
             if (celebration == null)
                 celebration = gameCompletePopup.gameObject.AddComponent<LevelCompleteCelebration>();
             celebration.Arm();
             gameCompletePopup.Open();
-            InterstitialAds.TryShow("level_complete", () =>
-            {
-                if (celebration != null)
-                    celebration.Play();
-            });
+            celebration.Play();
         }
 
         /// <summary>Quit button on the level-quit popup.</summary>
@@ -419,7 +418,14 @@ namespace JigsawPuzzleGame
         private bool pendingNextLevelOpen;
         private bool nextLevelReady;
 
-        public void OnContinue()
+        /// <summary>NEXT button on the Level Completed popup (the scene's button calls this).</summary>
+        public void OnContinue() => OnNextButtonPressed();
+
+        /// <summary>
+        /// NEXT: loading screen -> interstitial (if available and eligible) -> next level. A second tap while the
+        /// transition runs is ignored, so one transition can show at most one ad.
+        /// </summary>
+        public void OnNextButtonPressed()
         {
             GameManager.Instance?.ReportEvent(
                 "CLICK_CONTINUE_AFTER_WIN",
@@ -428,16 +434,20 @@ namespace JigsawPuzzleGame
             // Progress was saved by LevelManager.CompleteLevel; flush it before anything else happens.
             GameData.Flush();
 
-            // NEXT goes straight to the next level behind the animated loading screen. A second tap while a
+            // NEXT goes to the next level behind the animated loading screen. Once the screen covers the popup,
+            // the interstitial plays (if eligible); the level is built after it closes. A second tap while a
             // transition is running is ignored (RunBehindLoading refuses while busy).
             bool nextLevelExists = LevelManager.Instance != null &&
                                    LevelManager.Instance.HasLevel(GameData.GetPlayLevel());
             if (ScenceHandler.Instance != null && nextLevelExists)
             {
+                if (ScenceHandler.Instance.IsLoading)
+                    return;
                 ScenceHandler.Instance.RunBehindLoading(
                     LoadingKind.NextLevel,
-                    BeginNextLevelBehindLoading,
-                    () => nextLevelReady);
+                    LoadNextLevel,
+                    () => nextLevelReady,
+                    beforeWork: ShowInterstitialIfEligible);
                 return;
             }
 
@@ -449,7 +459,16 @@ namespace JigsawPuzzleGame
             AppUI.AppNavigator.Instance?.EnableShellAndOpenHome();
         }
 
-        private void BeginNextLevelBehindLoading()
+        /// <summary>
+        /// Runs behind the NEXT loading screen. Shows an interstitial only if one is loaded and the frequency cap
+        /// allows it; otherwise ends at once. Always ends, even if the ad never reports closing.
+        /// </summary>
+        private IEnumerator ShowInterstitialIfEligible()
+        {
+            return InterstitialAds.ShowAndWait("next_level");
+        }
+
+        private void LoadNextLevel()
         {
             // The loading screen is fully opaque here, so the finished board is never visible again.
             nextLevelReady = false;

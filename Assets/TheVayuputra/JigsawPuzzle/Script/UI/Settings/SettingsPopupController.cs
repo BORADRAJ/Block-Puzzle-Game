@@ -11,6 +11,7 @@ namespace JigsawPuzzleGame.AppUI
     /// <summary>
     /// The one Settings popup (profile, Sound / Music toggles, Languages, More Apps, Rate Us, Invite Friends, Social,
     /// Save Progress, Sync Data, Live Support, Delete Data, version, Privacy Policy / Terms) plus the language picker.
+    /// Save Progress, Sync Data and the account page (tap the avatar) are handled by SyncStatusUI.
     /// Actions without a backend yet show an honest "Coming soon" toast. Built at runtime on its own persistent canvas, so it opens over any screen
     /// without reloading a scene. Open with <see cref="Show"/>.
     /// </summary>
@@ -39,10 +40,15 @@ namespace JigsawPuzzleGame.AppUI
 
         private RectTransform settingsPanel;
         private RectTransform languagePanel;
+        private RectTransform accountPanel;
+        private TextMeshProUGUI accountTitle;
+        private SyncStatusUI cloud;
+        private bool showingAccount;
         private TextMeshProUGUI titleText;
         private TextMeshProUGUI languageLabel, soundLabel, musicLabel, appsLabel, socialLabel;
         private TextMeshProUGUI rateLabel, inviteLabel, saveLabel, syncLabel, supportLabel, deleteLabel, privacyLabel, termsLabel;
         private TextMeshProUGUI versionText;
+        private TextMeshProUGUI notificationsLabel;
         private Image soundToggleImage, musicToggleImage;
         private TextMeshProUGUI soundStateText, musicStateText;
         private TextMeshProUGUI languageTitle;
@@ -91,12 +97,14 @@ namespace JigsawPuzzleGame.AppUI
         private void OnEnable()
         {
             LanguageManager.Changed += RefreshTexts;
+            LocalNotificationManager.Changed += RefreshNotifications;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
         private void OnDisable()
         {
             LanguageManager.Changed -= RefreshTexts;
+            LocalNotificationManager.Changed -= RefreshNotifications;
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
@@ -118,12 +126,12 @@ namespace JigsawPuzzleGame.AppUI
         {
             if (state == State.Closed || !Input.GetKeyDown(KeyCode.Escape))
                 return;
+            // Back belongs to Rate Us / Support while they are on top (or closed them this frame).
+            if (RateUsPopup.IsOpen || RateUsPopup.ClosedFrame == Time.frameCount)
+                return;
 
             // Escape / Android Back steps out of the language list first, then closes the popup.
-            if (showingLanguages)
-                ShowLanguages(false);
-            else
-                Close();
+            StepBack();
             ClosedFrame = Time.frameCount;
         }
 
@@ -189,11 +197,13 @@ namespace JigsawPuzzleGame.AppUI
 
         private void FitToScreen()
         {
-            // Keep the whole popup on screen on short or wide displays.
+            // Keep the whole popup inside the safe area (clear of the notch and system bars) on any display.
             RectTransform rootRect = (RectTransform)canvas.transform;
-            float height = Mathf.Max(1f, rootRect.rect.height);
-            float width = Mathf.Max(1f, rootRect.rect.width);
+            Vector2 safe = SafeAreaManager.SafeSize(rootRect.rect.size);
+            float height = Mathf.Max(1f, safe.y);
+            float width = Mathf.Max(1f, safe.x);
             FitScale = Mathf.Min(1f, height * 0.92f / PanelHeight, width * 0.97f / PanelWidth);
+            scaler.anchoredPosition = SafeAreaManager.CentreOffset(rootRect.rect.size);
         }
 
         // ------------------------------------------------------------------ build
@@ -229,7 +239,10 @@ namespace JigsawPuzzleGame.AppUI
             languagePanel = BuildPanel("LanguagePanel", out languageTitle);
             BuildLanguageContent(languagePanel);
 
+            accountPanel = BuildPanel("AccountPanel", out accountTitle);
             BuildToast(canvasGo.transform);
+            cloud = gameObject.AddComponent<SyncStatusUI>();
+            cloud.Build(saveLabel, syncLabel, accountPanel, accountTitle, ShowToast);
             canvasGo.SetActive(false);
         }
 
@@ -298,7 +311,7 @@ namespace JigsawPuzzleGame.AppUI
             PanelPx(portrait.rectTransform, 72, 134, 244, 309);
             Image frame = Art("AvatarFrame", panel, "avatar_frame", true);
             PanelPx(frame.rectTransform, 56, 118, 260, 325);
-            AddPressFeedback(frame.gameObject, () => OpenLink(""));
+            AddPressFeedback(frame.gameObject, () => ShowAccount(true));
             Image edit = Art("EditBadge", frame.transform, "badge_edit");
             UiKit.Box(edit.rectTransform, 0.71f, -0.04f, 1.06f, 0.31f);
 
@@ -316,18 +329,22 @@ namespace JigsawPuzzleGame.AppUI
             // Lavender grid.
             languageLabel = AddLavender(panel, "Languages", 38, 368, 396, 480, "icon_globe", () => ShowLanguages(true));
             appsLabel = AddLavender(panel, "MoreApps", 416, 368, 775, 480, "icon_apps", () => OpenLink(SettingsLinks.MoreAppsUrl));
-            rateLabel = AddLavender(panel, "RateUs", 38, 500, 396, 612, "icon_star", () => OpenLink(SettingsLinks.RateUsUrl));
+            rateLabel = AddLavender(panel, "RateUs", 38, 500, 396, 612, "icon_star", OpenRateUs);
             inviteLabel = AddLavender(panel, "InviteFriends", 416, 500, 775, 612, "icon_friends", () => OpenLink(""));
-            socialLabel = AddLavender(panel, "Social", 215, 633, 595, 745, "icon_share", () => OpenLink(SettingsLinks.SocialUrl));
+            socialLabel = AddLavender(panel, "Social", 38, 633, 396, 745, "icon_share", () => OpenLink(SettingsLinks.SocialUrl));
+            // Daily reminders: one toggle for all three; the second line shows On / Off / Blocked by the phone.
+            notificationsLabel = AddLavender(panel, "Notifications", 416, 633, 775, 745, "icon_bell", OnNotificationsClicked);
+            notificationsLabel.richText = true;
+            notificationsLabel.lineSpacing = -28f;
 
             // Account / data tray.
             Image tray = Art("DataTray", panel, "inner_card");
             tray.preserveAspect = false;
             PanelPx(tray.rectTransform, 25, 778, 787, 1085);
-            saveLabel = AddAction(panel, "SaveProgress", "btn_purple", "glyph_cloud_up", 43, 805, 400, 922);
-            syncLabel = AddAction(panel, "SyncData", "btn_green", "glyph_sync", 416, 805, 768, 922);
-            supportLabel = AddAction(panel, "LiveSupport", "btn_orange", "glyph_headset", 43, 945, 400, 1061);
-            deleteLabel = AddAction(panel, "DeleteData", "btn_red", "glyph_trash", 416, 945, 768, 1061);
+            saveLabel = AddAction(panel, "SaveProgress", "btn_purple", "glyph_cloud_up", 43, 805, 400, 922, () => cloud.Save());
+            syncLabel = AddAction(panel, "SyncData", "btn_green", "glyph_sync", 416, 805, 768, 922, () => cloud.Sync());
+            supportLabel = AddAction(panel, "LiveSupport", "btn_orange", "glyph_headset", 43, 945, 400, 1061, () => OpenLink(""));
+            deleteLabel = AddAction(panel, "DeleteData", "btn_red", "glyph_trash", 416, 945, 768, 1061, () => OpenLink(""));
 
             // Version between two rules, then the legal links.
             Image ruleL = UiKit.MakeImage("RuleLeft", panel, null, new Color32(120, 100, 140, 255));
@@ -384,7 +401,7 @@ namespace JigsawPuzzleGame.AppUI
         }
 
         private TextMeshProUGUI AddAction(RectTransform panel, string name, string sprite, string glyph,
-            float x0, float y0, float x1, float y1)
+            float x0, float y0, float x1, float y1, UnityEngine.Events.UnityAction onClick)
         {
             Image button = Art(name, panel, sprite, true);
             button.preserveAspect = false;
@@ -402,8 +419,7 @@ namespace JigsawPuzzleGame.AppUI
             float w = (x1 - x0) * K;
             label.rectTransform.offsetMin = new Vector2(26f * K + h * 0.66f + 8f, h * 0.18f);
             label.rectTransform.offsetMax = new Vector2(-w * 0.07f, -h * 0.14f);
-            // Save / Sync / Support / Delete have no backend yet: honest toast, nothing is changed or deleted.
-            AddPressFeedback(button.gameObject, () => OpenLink(""));
+            AddPressFeedback(button.gameObject, onClick);
             return label;
         }
 
@@ -514,6 +530,9 @@ namespace JigsawPuzzleGame.AppUI
             toastGroup.alpha = 0f;
             toastGroup.blocksRaycasts = false;
             toastText = UiKit.MakeText("Text", bg.transform, "", 44f, Color.white, TextAlignmentOptions.Center, false);
+            toastText.enableAutoSizing = true;
+            toastText.fontSizeMin = 22f;
+            toastText.fontSizeMax = 44f;
             UiKit.Stretch(toastText.rectTransform, 12f);
         }
 
@@ -523,18 +542,33 @@ namespace JigsawPuzzleGame.AppUI
         {
             if (Time.unscaledTime < ignoreInputUntil)
                 return;
+            StepBack();
+        }
+
+        private void OnCloseClicked() => StepBack();
+
+        private void StepBack()
+        {
             if (showingLanguages)
                 ShowLanguages(false);
+            else if (showingAccount)
+                ShowAccount(false);
             else
                 Close();
         }
 
-        private void OnCloseClicked()
+        private void ShowAccount(bool show)
         {
-            if (showingLanguages)
-                ShowLanguages(false);
-            else
-                Close();
+            if (showingAccount == show || state != State.Open)
+                return;
+            showingAccount = show;
+            cloud.Refresh();
+            RectTransform to = show ? accountPanel : settingsPanel;
+            (show ? settingsPanel : accountPanel).gameObject.SetActive(false);
+            to.gameObject.SetActive(true);
+            to.DOKill();
+            to.localScale = Vector3.one * 0.94f;
+            to.DOScale(1f, 0.22f).SetEase(Ease.OutBack).SetUpdate(true).SetId(this);
         }
 
         private void ToggleValue(ObservableValue<bool> value, Image image)
@@ -592,6 +626,9 @@ namespace JigsawPuzzleGame.AppUI
         private void ShowLanguagesInstant(bool show)
         {
             showingLanguages = show;
+            showingAccount = false;
+            accountPanel.gameObject.SetActive(false);
+            accountPanel.localScale = Vector3.one;
             settingsPanel.gameObject.SetActive(!show);
             languagePanel.gameObject.SetActive(show);
             settingsPanel.localScale = Vector3.one;
@@ -643,15 +680,41 @@ namespace JigsawPuzzleGame.AppUI
             socialLabel.text = LanguageManager.T("social");
             rateLabel.text = LanguageManager.T("rate_us");
             inviteLabel.text = LanguageManager.T("invite_friends");
-            saveLabel.text = LanguageManager.T("save_progress");
-            syncLabel.text = LanguageManager.T("sync_data");
+            cloud.Refresh(); // Save Progress and Sync Data show what they are doing
             supportLabel.text = LanguageManager.T("live_support");
             deleteLabel.text = LanguageManager.T("delete_data");
             privacyLabel.text = LanguageManager.T("privacy_policy");
             termsLabel.text = LanguageManager.T("terms_of_service");
             versionText.text = LanguageManager.T("version") + " " + Application.version;
+            RefreshNotifications();
             RefreshToggles();
             RefreshLanguageRows();
+        }
+
+        private void OnNotificationsClicked()
+        {
+            if (state == State.Open)
+                LocalNotificationManager.Toggle(key => ShowToast(LanguageManager.T(key)));
+        }
+
+        private void RefreshNotifications()
+        {
+            if (notificationsLabel == null)
+                return;
+            string stateText, color;
+            switch (LocalNotificationManager.CurrentStatus)
+            {
+                case LocalNotificationManager.Status.On: stateText = LanguageManager.T("on"); color = "#2E9A1C"; break;
+                case LocalNotificationManager.Status.Blocked: stateText = LanguageManager.T("blocked"); color = "#D2342C"; break;
+                default: stateText = LanguageManager.T("off"); color = "#8A7A98"; break;
+            }
+            notificationsLabel.text = LanguageManager.T("notifications") + "\n<size=82%><color=" + color + ">" + stateText + "</color></size>";
+        }
+
+        private void OpenRateUs()
+        {
+            if (state == State.Open)
+                RateUsPopup.ShowRate();
         }
 
         private void OpenLink(string url)

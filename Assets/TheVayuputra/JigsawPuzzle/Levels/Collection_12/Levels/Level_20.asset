@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Level_20
   m_EditorClassIdentifier: 
   useWebImage: 0
-  sourceImage: {fileID: 21300000, guid: b6f02e400225f7845ad03c3805bb3f71, type: 3}
+  levelImage: {fileID: 0}
+  imageFile: LevelImages/Collection_12/Image_20.jpg
   imageUrl: 
   difficulty: 1
   gridSizeX: 3

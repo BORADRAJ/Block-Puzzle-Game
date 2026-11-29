@@ -86,13 +86,17 @@ namespace JigsawPuzzleGame
             if (sequenceRunning || playSeconds < playSecondsBeforeAd)
                 return;
 
+            // Remote Config "playareacountingad": the play-time countdown ad is off unless the Console turns it on.
+            if (!RemoteAdConfig.PlayAreaCountingAdAllowed)
+                return;
+
             // Only the player's own moves count. Hints and auto-solve place
             // pieces while input is disabled.
             if (board == null || !board.enableInput)
                 return;
 
-            // The match that finishes the puzzle is followed by the
-            // level-complete ad instead.
+            // The match that finishes the puzzle opens the Level Completed
+            // popup; its ad waits until the player taps NEXT.
             if (board.TotalPieceCount > 0 && board.SolvedPieceCount >= board.TotalPieceCount)
                 return;
 

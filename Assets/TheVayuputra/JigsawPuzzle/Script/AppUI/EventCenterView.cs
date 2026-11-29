@@ -1,3 +1,4 @@
+using System;
 using TheVayuputra.Core;
 using TMPro;
 using UnityEngine;
@@ -5,7 +6,11 @@ using UnityEngine.UI;
 
 namespace JigsawPuzzleGame.AppUI
 {
-    /// <summary>Event Center rows: Lucky Spin, Daily Reward, Free Coins, Watch AD (n/5) and Playtime bonus.</summary>
+    /// <summary>
+    /// Event Center rows: Lucky Spin, Daily Reward, Free Coins (every 20 minutes), Watch AD and Playtime bonus.
+    /// The screen has its own canvas, which needs its own raycaster: without it no button here receives taps.
+    /// </summary>
+    [RequireComponent(typeof(GraphicRaycaster))]
     public class EventCenterView : MonoBehaviour
     {
         [SerializeField] private Button spinButton;
@@ -22,6 +27,8 @@ namespace JigsawPuzzleGame.AppUI
 
         private bool adPending;
         private float noticeUntil;
+        private float nextRefresh;
+        private float fullBarUntil;
 
         private void Awake()
         {
@@ -29,7 +36,7 @@ namespace JigsawPuzzleGame.AppUI
             dailyButton.onClick.AddListener(() => Open(AppPopupId.DailyReward));
             freeCoinsButton.onClick.AddListener(OnFreeCoins);
             watchAdButton.onClick.AddListener(OnWatchAd);
-            playtimeButton.onClick.AddListener(() => ShowNotice("Playtime bonus is coming soon!"));
+            playtimeButton.onClick.AddListener(() => PlaytimeBonusPopup.Show(Host));
             EventRewardService.Changed += Refresh;
         }
 
@@ -38,26 +45,36 @@ namespace JigsawPuzzleGame.AppUI
 
         private void Update()
         {
+            if (Time.unscaledTime >= nextRefresh)
+                Refresh(); // free-coins countdown
+
             if (notice != null && notice.alpha > 0f && Time.unscaledTime > noticeUntil)
                 notice.alpha = Mathf.MoveTowards(notice.alpha, 0f, Time.unscaledDeltaTime * 4f);
         }
 
         private void Refresh()
         {
-            bool free = EventRewardService.CanClaimFreeCoins;
-            freeCoinsButton.interactable = free;
-            freeCoinsLabel.text = free ? "Collect" : "Claimed";
+            nextRefresh = Time.unscaledTime + 0.5f;
 
-            int watched = EventRewardService.AdCoinsWatchedToday;
-            adProgressLabel.text = $"{watched}/{EventRewardService.AdCoinsDailyLimit}";
+            TimeSpan wait = EventRewardService.TimeToNextFreeCoins;
+            bool free = wait <= TimeSpan.Zero;
+            freeCoinsButton.interactable = free;
+            int seconds = (int)Math.Ceiling(wait.TotalSeconds);
+            freeCoinsLabel.text = free ? "Collect" : $"{seconds / 60:00}:{seconds % 60:00}";
+
+            // The bar fills over five ads, shows 5/5 for a moment and starts again.
+            int steps = EventRewardService.AdCoinsBarSteps;
+            int watched = EventRewardService.AdCoinsWatchedToday % steps;
+            if (watched == 0 && Time.unscaledTime < fullBarUntil)
+                watched = steps;
+            adProgressLabel.text = $"{watched}/{steps}";
             if (adProgressFill != null)
             {
-                float f = (float)watched / EventRewardService.AdCoinsDailyLimit;
-                adProgressFill.anchorMax = new Vector2(Mathf.Clamp01(f), 1f);
+                adProgressFill.anchorMax = new Vector2((float)watched / steps, 1f);
                 adProgressFill.gameObject.SetActive(watched > 0);
             }
-            watchAdButton.interactable = EventRewardService.CanWatchAdForCoins && !adPending;
-            watchAdLabel.text = EventRewardService.CanWatchAdForCoins ? "Free" : "Done";
+            watchAdButton.interactable = !adPending;
+            watchAdLabel.text = "Free";
         }
 
         private void OnFreeCoins()
@@ -68,7 +85,7 @@ namespace JigsawPuzzleGame.AppUI
 
         private void OnWatchAd()
         {
-            if (adPending || !EventRewardService.CanWatchAdForCoins) return;
+            if (adPending) return;
             if (AdsManagerBase.Instance == null || !AdsManagerBase.Instance.IsReadyRewarded())
             {
                 ShowNotice("No ads available right now!");
@@ -80,8 +97,16 @@ namespace JigsawPuzzleGame.AppUI
             bool started = AdsManagerBase.Instance.ShowRewarded(() => rewarded = true, () =>
             {
                 adPending = false;
-                if (rewarded && EventRewardService.GrantAdCoins((RectTransform)watchAdButton.transform))
+                if (rewarded)
+                {
+                    fullBarUntil = Time.unscaledTime + 2f;
+                    EventRewardService.GrantAdCoins((RectTransform)watchAdButton.transform);
                     ShowNotice($"+{EventRewardService.AdCoinsAmount} coins!");
+                }
+                else
+                {
+                    ShowNotice("Watch the full video to get coins.");
+                }
                 Refresh();
             });
             if (!started)
@@ -100,10 +125,12 @@ namespace JigsawPuzzleGame.AppUI
             noticeUntil = Time.unscaledTime + 1.6f;
         }
 
+        private static AppPopupHost Host => AppNavigator.Instance != null ? AppNavigator.Instance.PopupHost : null;
+
         private static void Open(AppPopupId id)
         {
-            if (AppNavigator.Instance != null && AppNavigator.Instance.PopupHost != null)
-                AppNavigator.Instance.PopupHost.Open(id);
+            if (Host != null)
+                Host.Open(id);
         }
     }
 }

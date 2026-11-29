@@ -43,6 +43,11 @@ namespace TheVayuputra.Core
         public virtual bool IsNativeOverlayLoading => false;
         public virtual bool RequestNativeOverlay() { RaiseNativeOverlayFailed("unsupported"); return false; }
         public virtual bool ShowNativeOverlayInArea(float topNormalized, float heightNormalized) { return ShowNativeOverlay(); }
+        /// <summary>
+        /// Smallest on-screen height, in pixels, a native-ad slot needs so the whole ad template (media, headline
+        /// and install button) fits without being cut off. 0 when the format has no minimum.
+        /// </summary>
+        public virtual float NativeOverlayMinHeightPixels => 0f;
 
         // ---- Interstitial ----
         public abstract bool IsReadyInterstitial();
@@ -50,7 +55,68 @@ namespace TheVayuputra.Core
 
         // ---- App Open ----
         public virtual bool IsReadyAppOpen() => false;
+        /// <summary>True while an App Open ad request is in flight (it may become ready shortly).</summary>
+        public virtual bool IsAppOpenLoading => false;
         public virtual bool ShowAppOpen(System.Action onClosed = null) { onClosed?.Invoke(); return false; }
+
+        // ---- Ad switches: Remote Config (all on until it says otherwise) AND the player's "Remove Ads" purchase ----
+        static bool s_RemoteBanner = true, s_RemoteInterstitial = true, s_RemoteAppOpen = true, s_RemoteNative = true;
+        public static bool BannerAllowed => s_RemoteBanner && !AdsRemoved;
+        public static bool InterstitialAllowed => s_RemoteInterstitial && !AdsRemoved;
+        public static bool AppOpenAllowed => s_RemoteAppOpen && !AdsRemoved;
+        /// <summary>The startup native ad (only used by the launch screen's ad flow).</summary>
+        public static bool NativeOverlayAllowed => s_RemoteNative && !AdsRemoved;
+        /// <summary>Raised when any switch changes (remote or Remove Ads), so the manager can load or release ads.</summary>
+        public static event System.Action RemoteAdFlagsChanged;
+
+        public static void SetRemoteAdFlags(bool banner, bool interstitial, bool appOpen, bool nativeOverlay)
+        {
+            if (banner == s_RemoteBanner && interstitial == s_RemoteInterstitial && appOpen == s_RemoteAppOpen &&
+                nativeOverlay == s_RemoteNative)
+                return;
+            s_RemoteBanner = banner;
+            s_RemoteInterstitial = interstitial;
+            s_RemoteAppOpen = appOpen;
+            s_RemoteNative = nativeOverlay;
+            RemoteAdFlagsChanged?.Invoke();
+        }
+
+        // ---- Remove Ads (bought in the shop): banner, interstitial, app open and native ads stop for good.
+        // Rewarded ads stay: the player chooses to watch them for a reward.
+        const string k_AdsRemovedKey = "JigsawPuzzleGame_AdsRemoved";
+        static bool s_AdsRemovedLoaded, s_AdsRemoved;
+
+        public static bool AdsRemoved
+        {
+            get
+            {
+                if (!s_AdsRemovedLoaded)
+                {
+                    s_AdsRemovedLoaded = true;
+                    s_AdsRemoved = PlayerPrefs.GetInt(k_AdsRemovedKey, 0) == 1;
+                }
+                return s_AdsRemoved;
+            }
+        }
+
+        /// <summary>Saved at once; the manager releases any loaded banner / interstitial / app open ad.</summary>
+        public static void SetAdsRemoved(bool removed)
+        {
+            if (removed == AdsRemoved)
+                return;
+            s_AdsRemoved = removed;
+            PlayerPrefs.SetInt(k_AdsRemovedKey, removed ? 1 : 0);
+            PlayerPrefs.Save();
+            RemoteAdFlagsChanged?.Invoke();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRemoteAdFlags()
+        {
+            s_RemoteBanner = s_RemoteInterstitial = s_RemoteAppOpen = s_RemoteNative = true;
+            s_AdsRemovedLoaded = false;
+            RemoteAdFlagsChanged = null;
+        }
 
         // ---- Full-screen ad tracking (shared by all formats) ----
         /// <summary>True while an interstitial, rewarded or app open ad covers the screen.</summary>

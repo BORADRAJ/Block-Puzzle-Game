@@ -50,6 +50,10 @@ namespace JigsawPuzzleGame
             if (!CanHandleInput())
                 return;
 
+            // The press landed on a button or popup drawn over the board: that UI owns the touch.
+            if (UIPointerGuard.IsPointerOverUI())
+                return;
+
             isDragging = true;
             dragOffset = transform.position - GetMouseWorldPos();
             board.BeginPieceDrag(this);

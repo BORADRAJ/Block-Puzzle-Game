@@ -1,3 +1,4 @@
+using System.Collections;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
 using TheVayuputra.Core;
@@ -13,6 +14,9 @@ namespace JigsawPuzzleGame
     ///    another full-screen ad is open, or right after one closed (closing an ad also "resumes" the app).
     /// Resume is detected with the SDK's AppStateEventNotifier, a single foreground signal (no duplicate ads from
     /// OnApplicationPause + OnApplicationFocus). Rewarded, interstitial and banner ads are not touched.
+    /// The ad never appears directly: the "Loading Advertisement..." screen (the launch screen's look) comes first,
+    /// the ad shows over it, and the screen fades away when the ad closes, leaving the player where they were.
+    /// A small state machine (Idle -> Preparing -> Showing -> Closing) keeps it to one ad and one loading screen.
     /// </summary>
     public sealed class AppOpenAdController : MonoBehaviour
     {
@@ -24,10 +28,23 @@ namespace JigsawPuzzleGame
         [SerializeField] private float secondsAfterOtherAd = 30f;
         [Tooltip("Minimum time between two App Open ads.")]
         [SerializeField] private float secondsBetweenAppOpen = 30f;
+        [Tooltip("How long the Loading Advertisement screen shows before the ad (never less, so it does not flash).")]
+        [SerializeField] private float loadingScreenSeconds = 1.2f;
+        [Tooltip("Longest wait for an ad that is still loading; then the screen closes and play continues.")]
+        [SerializeField] private float adLoadTimeoutSeconds = 4f;
+
+        private enum Flow { Idle, Preparing, Showing, Closing }
+        private Flow flow = Flow.Idle;
+        public static bool IsBusy => instance != null && instance.flow != Flow.Idle;
 
         private static AppOpenAdController instance;
-        private float backgroundedAt = -1f;
-        private bool adWasOpenWhenBackgrounded;
+        // Google Mobile Ads 11.7+ reports app state changes on an Android thread, where Unity's clock and objects
+        // must not be touched: the event only records the moment (thread-safe clock) and the return is handled on
+        // Unity's main thread in Update.
+        private static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        private long backgroundedAtMs = -1;
+        private volatile bool adWasOpenWhenBackgrounded;
+        private volatile bool resumePending;
         private bool launchAdDone;
         private float lastShownAt = float.NegativeInfinity;
         private bool pendingShow;
@@ -74,27 +91,36 @@ namespace JigsawPuzzleGame
             if (instance == null)
                 return;
             instance.OnAppStateChanged(AppState.Background);
-            instance.backgroundedAt -= secondsAway;
+            instance.backgroundedAtMs -= (long)(secondsAway * 1000f);
             instance.OnAppStateChanged(AppState.Foreground);
         }
 #endif
 
         // ------------------------------------------------------------------ lifecycle
 
+        // May run on an Android thread: no Unity API here.
         private void OnAppStateChanged(AppState state)
         {
-            if (state == AppState.Background)
+            if (state == AppState.Foreground)
             {
-                backgroundedAt = Time.realtimeSinceStartup;
-                // Opening a full-screen ad sends the app to the background too; its return must not trigger another.
-                adWasOpenWhenBackgrounded = AdsManagerBase.IsFullscreenAdShowing;
+                resumePending = true; // handled on the main thread in Update
                 return;
             }
+            if (state == AppState.Background)
+            {
+                System.Threading.Interlocked.Exchange(ref backgroundedAtMs, clock.ElapsedMilliseconds);
+                // Opening a full-screen ad sends the app to the background too; its return must not trigger another.
+                adWasOpenWhenBackgrounded = AdsManagerBase.IsFullscreenAdShowing;
+            }
+        }
 
-            if (backgroundedAt < 0f)
+        /// <summary>The app came back from the background (one SDK signal per return).</summary>
+        private void OnApplicationResumed()
+        {
+            long since = System.Threading.Interlocked.Exchange(ref backgroundedAtMs, -1);
+            if (since < 0)
                 return;
-            float away = Time.realtimeSinceStartup - backgroundedAt;
-            backgroundedAt = -1f;
+            float away = (clock.ElapsedMilliseconds - since) / 1000f;
 
             if (adWasOpenWhenBackgrounded)
             {
@@ -112,6 +138,12 @@ namespace JigsawPuzzleGame
 
         private void Update()
         {
+            if (resumePending)
+            {
+                resumePending = false;
+                OnApplicationResumed();
+            }
+
             if (showOnLaunch && !launchAdDone && IsHomeReady())
             {
                 launchAdDone = true;
@@ -140,7 +172,13 @@ namespace JigsawPuzzleGame
 
         private void TryShow()
         {
-            string reason = BlockReason();
+            if (flow != Flow.Idle)
+            {
+                // Already preparing or showing one: never a second ad or loading screen.
+                pendingShow = false;
+                return;
+            }
+            string reason = CheckAppOpenAdEligibility();
             if (reason != null)
             {
                 LastDecision = "skip: " + reason;
@@ -151,23 +189,108 @@ namespace JigsawPuzzleGame
             }
 
             AdsManagerBase ads = AdsManagerBase.Instance as AdsManagerBase;
-            if (ads == null || !ads.IsReadyAppOpen())
+            // IsReadyAppOpen also starts a request when none is loaded or loading.
+            if (ads == null || (!ads.IsReadyAppOpen() && !ads.IsAppOpenLoading))
             {
-                // Not loaded yet: the SDK preloads one now; nothing is shown this time.
+                // Nothing loaded or on its way: no loading screen, the player just continues.
                 LastDecision = "skip: no ad loaded";
                 pendingShow = false;
                 return;
             }
 
             pendingShow = false;
+            StartCoroutine(RunAdSequence(ads));
+        }
+
+        // ------------------------------------------------------------------ sequence
+
+        private IEnumerator RunAdSequence(AdsManagerBase ads)
+        {
+            flow = Flow.Preparing;
+            LastDecision = "preparing";
+            float start = Time.realtimeSinceStartup;
+            LoadingScreenController loading = ShowAdLoadingScreen();
+
+            bool ready = false;
+            yield return WaitForAppOpenAdReady(ads, loading, start, r => ready = r);
+            while (Time.realtimeSinceStartup - start < loadingScreenSeconds)
+                yield return null;
+
+            // The player cannot act behind the screen, but another full-screen ad could have opened meanwhile.
+            if (!ready || AdsManagerBase.IsFullscreenAdShowing)
+            {
+                LastDecision = ready ? "skip: another ad is open" : "skip: ad not ready in time";
+                yield return RestorePreviousGameState(loading);
+                yield break;
+            }
+
+            loading.SetProgress(1f);
+            yield return new WaitForSecondsRealtime(0.15f);
+            bool closed = false;
+            flow = Flow.Showing;
+            if (DisplayAppOpenAd(ads, () => closed = true))
+            {
+                // Wait for the ad to close; if the SDK never reports it, the shared tracker still does.
+                float shownAt = Time.realtimeSinceStartup;
+                while (!closed && (AdsManagerBase.IsFullscreenAdShowing || Time.realtimeSinceStartup - shownAt < 1f))
+                    yield return null;
+            }
+            yield return RestorePreviousGameState(loading);
+        }
+
+        private LoadingScreenController ShowAdLoadingScreen()
+        {
+            LoadingScreenController loading = LoadingScreenController.Ensure();
+            loading.Show(LoadingKind.Advertisement, false, LanguageManager.T("ad_loading"));
+            loading.ShowHint(LanguageManager.T("ad_preparing"), false, true);
+            loading.SetProgress(0.35f);
+            return loading;
+        }
+
+        /// <summary>Waits while a requested ad is still loading, up to the timeout. Reports whether one is ready.</summary>
+        private IEnumerator WaitForAppOpenAdReady(AdsManagerBase ads, LoadingScreenController loading, float start,
+            System.Action<bool> result)
+        {
+            while (ads.IsAppOpenLoading && Time.realtimeSinceStartup - start < adLoadTimeoutSeconds)
+            {
+                loading.SetProgress(Mathf.Lerp(0.35f, 0.85f,
+                    (Time.realtimeSinceStartup - start) / adLoadTimeoutSeconds));
+                yield return null;
+            }
+            loading.SetProgress(0.9f);
+            // Asked once: when the request failed this starts a single new one for next time, never a loop.
+            result(!ads.IsAppOpenLoading && ads.IsReadyAppOpen());
+        }
+
+        private bool DisplayAppOpenAd(AdsManagerBase ads, System.Action onClosed)
+        {
             lastShownAt = Time.realtimeSinceStartup;
-            LastDecision = "shown";
-            ads.ShowAppOpen();
+            bool shown = ads.ShowAppOpen(onClosed);
+            LastDecision = shown ? "shown" : "skip: ad failed to show";
+            return shown;
+        }
+
+        /// <summary>Fades the loading screen out over the screen the player left; nothing else is touched.</summary>
+        private IEnumerator RestorePreviousGameState(LoadingScreenController loading)
+        {
+            flow = Flow.Closing;
+            yield return HideAdLoadingScreen(loading);
+            flow = Flow.Idle;
+        }
+
+        private static IEnumerator HideAdLoadingScreen(LoadingScreenController loading)
+        {
+            if (loading != null && loading.IsVisible && loading.CurrentKind == LoadingKind.Advertisement)
+                yield return loading.FadeOut();
         }
 
         /// <summary>Why an App Open ad must not show right now (null = it may).</summary>
-        private string BlockReason()
+        private string CheckAppOpenAdEligibility()
         {
+            // Remote Config: "appOpen_ad" (global) and "firsttime_AppOpen_ad" (a new player's first launch).
+            string remoteBlock = RemoteAdConfig.AppOpenBlockReason;
+            if (remoteBlock != null)
+                return remoteBlock;
             if (GameplaySession.IsActive)
                 return "in gameplay";
             if (AdsManagerBase.IsFullscreenAdShowing)

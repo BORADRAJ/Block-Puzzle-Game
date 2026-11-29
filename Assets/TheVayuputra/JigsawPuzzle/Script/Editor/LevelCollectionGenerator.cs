@@ -37,6 +37,12 @@ namespace JigsawPuzzleGame.Editor
                 .ThenBy(file => Path.GetFileNameWithoutExtension(file))
                 .ToArray();
 
+            // Pictures already shipped as files are no longer in this folder: keep the collection's levels.
+            if (files.Count(f => !Path.GetFileName(f).ToLower().Contains("collection")) == 0 && collection.levels.Count > 0)
+            {
+                Debug.LogWarning("[LevelCollectionGenerator] " + folder + " has no level pictures; its levels were kept.");
+                return;
+            }
             collection.levels.Clear();
 
             int levelIndex = 0;

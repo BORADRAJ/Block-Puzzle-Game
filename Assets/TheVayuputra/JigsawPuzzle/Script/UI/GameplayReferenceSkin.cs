@@ -15,6 +15,8 @@ namespace JigsawPuzzleGame
         private const float ReferenceAspect = 9f / 16f;
         // Above every piece renderer (visual 0, dragged/merging 10, piece borders 11).
         private const int BoardFrameSortingOrder = 12;
+        // Visible frame band as a fraction of the board width (reference: 4 / 386).
+        private const float BoardFrameBandFraction = 0.0105f;
         // board_frame.png opening in pixels: left, bottom, right, top.
         private static readonly Vector4 BoardFrameOpening = new Vector4(56f, 63f, 57f, 66f);
 
@@ -22,10 +24,10 @@ namespace JigsawPuzzleGame
         private TextMeshProUGUI levelLabel;
         private TextMeshProUGUI timerLabel;
         private LevelTimer levelTimer;
+        private int shownSeconds = -1;
         private VayuPopup settingsPopup;
         private Camera gameplayCamera;
         private Sprite boardBackgroundSprite;
-        private Texture2D transparentBoardTexture;
         private SpriteRenderer boardBackgroundRenderer;
         private bool puzzleFitted;
         private Bounds pendingPuzzleBounds;
@@ -99,7 +101,11 @@ namespace JigsawPuzzleGame
             if (timerLabel != null && levelTimer != null)
             {
                 int totalSeconds = Mathf.CeilToInt(levelTimer.RemainingSeconds);
-                timerLabel.text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+                if (totalSeconds != shownSeconds) // a new text once a second, not every frame
+                {
+                    shownSeconds = totalSeconds;
+                    timerLabel.text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+                }
             }
 
             // LevelManager creates the complete board after this UI awakens. Fit
@@ -207,33 +213,10 @@ namespace JigsawPuzzleGame
             settingsPopup = GetComponentsInChildren<VayuPopup>(true)
                 .FirstOrDefault(popup => popup.name == "SettingPanel");
 
-            Texture2D finalReference = Resources.Load<Texture2D>("GameplaySkin/fantasy-castle-play-area");
-            Texture2D headerComponents = Resources.Load<Texture2D>(
-                "GameplaySkin/glossy-cartoon-header-components");
-            Texture2D boardPanelTexture = Resources.Load<Texture2D>(
-                "GameplaySkin/glossy-orange-peach-board-panel");
-            if (finalReference == null || headerComponents == null ||
-                boardPanelTexture == null)
-            {
-                Debug.LogError("[GameplayReferenceSkin] Final play-area resources are missing.");
-                return;
-            }
-
-            // Purple rounded board frame (transparent centre, 9-sliced, Full Rect mesh) from the purple theme;
-            // falls back to the old orange panel if the asset is missing.
+            // Purple rounded board frame (transparent centre, 9-sliced, Full Rect mesh) from the purple theme.
             boardBackgroundSprite = Resources.Load<Sprite>(Hud + "board_frame");
             if (boardBackgroundSprite == null)
-            {
-                transparentBoardTexture = CreateTransparentBoardTexture(boardPanelTexture);
-                boardBackgroundSprite = Sprite.Create(
-                    transparentBoardTexture,
-                    new Rect(0f, 0f, transparentBoardTexture.width, transparentBoardTexture.height),
-                    new Vector2(0.5f, 0.5f),
-                    100f,
-                    0u,
-                    SpriteMeshType.FullRect,
-                    new Vector4(40f, 40f, 40f, 40f));
-            }
+                Debug.LogError("[GameplayReferenceSkin] " + Hud + "board_frame is missing.");
 
             GameObject root = CreateUiObject("GlossyPlayAreaSkin", gameScreen);
             skinRoot = root.GetComponent<RectTransform>();
@@ -253,9 +236,9 @@ namespace JigsawPuzzleGame
             headerDivider = CreateSolidImage(
                 "HeaderCreamDivider", root.transform, new Color(1f, 1f, 1f, 0f)).rectTransform;
 
-            BuildHeader(root.transform, headerComponents);
+            BuildHeader(root.transform);
             BuildPuzzleFrame(root.transform);
-            BuildBottomControls(root.transform, finalReference);
+            BuildBottomControls(root.transform);
             FeedbackAnimation feedback = GetComponentInChildren<FeedbackAnimation>(true);
             appreciationText = feedback != null ? feedback.transform as RectTransform : null;
             skinReady = true;
@@ -285,7 +268,7 @@ namespace JigsawPuzzleGame
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
-        private void BuildHeader(Transform parent, Texture2D headerComponents)
+        private void BuildHeader(Transform parent)
         {
             // Timer: gold stopwatch overlapping a cream pill, as in the purple design.
             Image timer = CreateSolidImage("TimerPanel", parent, new Color(1f, 1f, 1f, 0f));
@@ -310,8 +293,8 @@ namespace JigsawPuzzleGame
             levelLabel.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
             levelLabel.color = Color.white;
 
-            Sprite hardSprite = CreateSpriteFromTopLeft(
-                headerComponents, 80f, 230f, 600f, 175f);
+            // The "Hard" ribbon, cut once from the original header art (same pixels, small file).
+            Sprite hardSprite = Resources.Load<Sprite>(Hud + "hard_badge");
             Image hardBackground = CreateSpriteImage("HardBadge", parent, hardSprite);
             hardBackground.preserveAspect = true;
             hardBadge = hardBackground.rectTransform;
@@ -324,12 +307,8 @@ namespace JigsawPuzzleGame
             rightSeparator.preserveAspect = true;
             rightHeaderSeparator = rightSeparator.rectTransform;
 
-            Sprite settingsSprite = CreateSpriteFromTopLeft(
-                headerComponents, 1740f, 25f, 390f, 370f);
             // Same purple gear the play-area quick menu uses.
-            Sprite quickMenuGear = Resources.Load<Sprite>("UI/QuickMenuPurple/btn_gear");
-            if (quickMenuGear != null)
-                settingsSprite = quickMenuGear;
+            Sprite settingsSprite = Resources.Load<Sprite>("UI/QuickMenuPurple/btn_gear");
             Image settings = CreateSpriteImage("SettingsButton", parent, settingsSprite);
             settingsButton = settings.rectTransform;
             settings.preserveAspect = true;
@@ -358,7 +337,7 @@ namespace JigsawPuzzleGame
             puzzleFrame = frame.GetComponent<RectTransform>();
         }
 
-        private void BuildBottomControls(Transform parent, Texture2D finalReference)
+        private void BuildBottomControls(Transform parent)
         {
             // Complete Level: green button, AD badge, title and the 4 rewarded-ad stages (10/30/60/100%).
             Image controls = CreateHudImage("CompleteLevelVisual", parent, "btn_green_rect", true);
@@ -704,7 +683,10 @@ namespace JigsawPuzzleGame
 
             // Scale the 9-slice so the border thickness stays proportional to the
             // board (same look on every grid size and screen) without distortion.
-            float targetBand = Mathf.Min(puzzleBounds.size.x, puzzleBounds.size.y) * 0.04f;
+            // Thin, clean outer border as in the reference board (~4 px on a
+            // 386 px wide board, i.e. ~1% of the board width), so the pieces
+            // get almost all of the frame's area.
+            float targetBand = puzzleBounds.size.x * BoardFrameBandFraction;
             float scale = Mathf.Max(0.01f, targetBand / Mathf.Max(0.01f, (left + right) * 0.5f));
 
             Transform frame = boardBackgroundRenderer.transform;
@@ -720,36 +702,6 @@ namespace JigsawPuzzleGame
                 puzzleBounds.center.z);
 
             return boardBackgroundRenderer.bounds;
-        }
-
-        private static Texture2D CreateTransparentBoardTexture(Texture2D source)
-        {
-            Color32[] pixels = source.GetPixels32();
-            const byte blackThreshold = 12;
-
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color32 pixel = pixels[i];
-                if (pixel.r <= blackThreshold &&
-                    pixel.g <= blackThreshold &&
-                    pixel.b <= blackThreshold)
-                {
-                    pixel.a = 0;
-                    pixels[i] = pixel;
-                }
-            }
-
-            Texture2D transparent = new Texture2D(
-                source.width,
-                source.height,
-                TextureFormat.RGBA32,
-                false);
-            transparent.name = source.name + "_TransparentCorners";
-            transparent.wrapMode = TextureWrapMode.Clamp;
-            transparent.filterMode = FilterMode.Bilinear;
-            transparent.SetPixels32(pixels);
-            transparent.Apply(false, false);
-            return transparent;
         }
 
         private void FitPuzzleCamera(Bounds bounds)
@@ -910,17 +862,6 @@ namespace JigsawPuzzleGame
         private static void Stretch(RectTransform rect)
         {
             PlaceAnchored(rect, 0f, 0f, 1f, 1f);
-        }
-
-        private static Sprite CreateSpriteFromTopLeft(
-            Texture2D texture, float x, float y, float width, float height)
-        {
-            float unityY = texture.height - y - height;
-            return Sprite.Create(
-                texture,
-                new Rect(x, unityY, width, height),
-                new Vector2(0.5f, 0.5f),
-                100f);
         }
 
         private static Sprite CreateSlicedSpriteFromTopLeft(

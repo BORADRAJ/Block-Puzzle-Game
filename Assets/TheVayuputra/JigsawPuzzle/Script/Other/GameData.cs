@@ -8,6 +8,7 @@ namespace JigsawPuzzleGame
         private const string SAVE_PREFIX = "JigsawPuzzleGame_";
         public const int NoInterstitialAdsFirstLevelCount = 3; // 3 - First 3 level completed ads not show
         public const int ShowInterstitialAdsParLevelCount = 2; // after no ads it show every 1 game
+        public const int StartingHints = 3;
         public const float InterstitialCooldown = 90f; // 90 seconds cooldown between interstitials
         public static int CurrentLevel
         {
@@ -84,7 +85,7 @@ namespace JigsawPuzzleGame
 
         private static int HintCount
         {
-            get => PlayerPrefs.GetInt($"{SAVE_PREFIX}HintCount", 3);
+            get => PlayerPrefs.GetInt($"{SAVE_PREFIX}HintCount", StartingHints);
             set
             {
                 PlayerPrefs.SetInt($"{SAVE_PREFIX}HintCount", value);

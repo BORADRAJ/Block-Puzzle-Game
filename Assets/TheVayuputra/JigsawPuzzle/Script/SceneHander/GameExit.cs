@@ -56,6 +56,11 @@ public class GameExit : MonoBehaviour
             if (JigsawPuzzleGame.GameplayQuickMenu.IsOpen || JigsawPuzzleGame.GameplayQuickMenu.ClosedFrame == Time.frameCount)
                 return;
 
+            // So does the play-area "Are you still there?" popup.
+            if (JigsawPuzzleGame.GameplayIdleManager.IsPopupOpen ||
+                JigsawPuzzleGame.GameplayIdleManager.ClosedFrame == Time.frameCount)
+                return;
+
             if (TryCloseAppPopup())
             {
                 lastEscapeFrame = Time.frameCount;
